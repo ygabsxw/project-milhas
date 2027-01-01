@@ -1,0 +1,388 @@
+import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import {
+  ArrowLeftRight,
+  ArrowRight,
+  SlidersHorizontal,
+  Plane,
+  TicketPercent,
+  UsersRound,
+  Search,
+} from 'lucide-react'
+import {
+  active,
+  categories,
+  kinds,
+  dateRange,
+  norm,
+  shortDate,
+  money,
+  num,
+  timestamp,
+  type Offer,
+  type Row,
+} from '../domain/model'
+import { city, photo } from '../domain/airports'
+import { Add, Empty, Field, Modal, Save, Section, Select, entries } from '../app/ui'
+import { useApp } from '../app/store'
+import { SearchBox } from './SearchBox'
+
+export function Price({ o }: { o: Offer }) {
+  return (
+    <>
+      {o.unit === 'from' ? 'A partir de ' : ''}
+      {o.points ? num(o.points) + ' pts' + (o.price ? ' + ' : '') : ''}
+      {o.price != null && (!o.points || o.price > 0) ? money(o.price, o.currency) : ''}
+      {!o.points && o.price == null ? 'Preço a confirmar' : ''}
+      {o.feesIncluded === false && o.fees != null ? ' + ' + money(o.fees, o.currency) : ''}
+    </>
+  )
+}
+export function unit(o: Offer) {
+  const n =
+    o.adults != null && o.children != null && o.infants != null
+      ? o.adults + o.children + o.infants
+      : null
+  return o.unit === 'total'
+    ? n
+      ? 'Total para ' + n + (n > 1 ? ' pessoas' : ' pessoa')
+      : 'Total informado'
+    : o.unit === 'per_person'
+      ? 'Por pessoa'
+      : o.unit === 'from'
+        ? 'Indicativo'
+        : 'Unidade a confirmar'
+}
+export const deadline = (o: Offer) =>
+  o.expiresAt
+    ? Date.parse(o.expiresAt) <= Date.now()
+      ? 'Encerrada'
+      : 'Até ' + shortDate(o.expiresAt)
+    : 'Prazo a confirmar'
+export function Card({ r, compact = false }: { r: Row<'offer'>; compact?: boolean }) {
+  const o = r.data,
+    img = photo(o.destination)
+  return (
+    <article className="card">
+      <Save id={r.id} />
+      <Link to={'/oferta/' + r.id}>
+        <div className="photo">
+          {img ? <img src={'/' + img + '.webp'} loading="lazy" alt="" /> : <TicketPercent size={40} />}
+          <span className="label">{kinds[o.kind]}</span>
+        </div>
+        <div className="body stack">
+          <div className="between">
+            <h3>{o.title}</h3>
+            <ArrowRight size={18} />
+          </div>
+          <div className="hint">
+            {o.origin && (
+              <>
+                {o.origin}
+                {o.back ? <ArrowLeftRight size={14} /> : <ArrowRight size={14} />}
+                {o.destination || 'Aberto'} ·{' '}
+              </>
+            )}
+            {o.depart ? dateRange(o) : o.source}
+          </div>
+          <div className="between foot">
+            <div>
+              <strong>
+                <Price o={o} />
+              </strong>
+              <small>{unit(o)}</small>
+            </div>
+            <span>{o.source}</span>
+          </div>
+          {!compact && (
+            <small>
+              {deadline(o)} · Visto em {timestamp(o.observedAt)}
+            </small>
+          )}
+        </div>
+      </Link>
+    </article>
+  )
+}
+export function Home() {
+  const { rows, profile } = useApp()
+  const all = rows('offer').filter((r) => active(r.data) && r.data.freshness !== 'stale')
+  const trips = rows('trip').filter((r) => r.data.status === 'planned')
+  const picks = all
+    .filter(
+      (r) =>
+        r.data.category === 'flight' &&
+        r.data.expiresAt &&
+        (!profile.airports.length || profile.airports.includes(r.data.origin ?? '')),
+    )
+    .sort(
+      (a, b) =>
+        Number(!!b.data.destination && trips.some((t) => t.data.destination === b.data.destination)) -
+        Number(!!a.data.destination && trips.some((t) => t.data.destination === a.data.destination)),
+    )
+  const unique = picks
+    .filter((r, i) => picks.findIndex((t) => t.data.destination === r.data.destination) === i)
+    .slice(0, 3)
+  return (
+    <>
+      <div className="hero">
+        <div className="wrap">
+          <h1>
+            Para onde vamos<span>?</span>
+          </h1>
+          <p>Encontre passagens em reais ou milhas para a próxima viagem.</p>
+          <SearchBox />
+        </div>
+      </div>
+      <div className="wrap home">
+        <Section title="Oportunidades para você" link="/promocoes" />
+        {unique.length ? (
+          <div className="cards">
+            {unique.map((r) => (
+              <Card r={r} key={r.id} compact />
+            ))}
+          </div>
+        ) : (
+          <Empty>
+            Sem ofertas com prazo confirmado para sua origem.{' '}
+            <Link className="more" to="/nova">
+              Adicionar uma oferta
+            </Link>
+          </Empty>
+        )}
+        <div className="columns">
+          <section>
+            <Section title="Suas viagens" link="/familia" />
+            {trips.length ? (
+              trips.slice(0, 3).map((t) => (
+                <Link className="line" to={'/viagem/' + t.id} key={t.id}>
+                  <Plane />
+                  <span>
+                    <b>{t.data.name}</b>
+                    <small>
+                      {t.data.origin} → {t.data.destination} · {shortDate(t.data.from)} a{' '}
+                      {shortDate(t.data.to)}
+                    </small>
+                  </span>
+                  <ArrowRight />
+                </Link>
+              ))
+            ) : (
+              <Link className="more" to="/familia">
+                Planejar uma viagem
+              </Link>
+            )}
+          </section>
+          <section>
+            <Section title="Prazos importantes" link="/milhas" text="Ver milhas" />
+            {all
+              .filter((r) => r.data.category !== 'flight' && r.data.expiresAt)
+              .sort((a, b) => a.data.expiresAt!.localeCompare(b.data.expiresAt!))
+              .slice(0, 2)
+              .map((r) => (
+                <Link className="line" key={r.id} to={'/oferta/' + r.id}>
+                  <TicketPercent />
+                  <span>
+                    {r.data.title}
+                    <small>{deadline(r.data)}</small>
+                  </span>
+                </Link>
+              ))}
+            {rows('wallet')
+              .filter((r) => r.data.expires)
+              .map((r) => (
+                <Link className="line" key={r.id} to="/familia/carteira">
+                  <UsersRound />
+                  {num(r.data.points)} pts · {r.data.program} · {shortDate(r.data.expires)}
+                </Link>
+              ))}
+          </section>
+        </div>
+      </div>
+    </>
+  )
+}
+export function Board({ miles = false }: { miles?: boolean }) {
+  const { rows, tracking, profile } = useApp()
+  const [q, set] = useSearchParams(),
+    [filters, show] = useState(false)
+  const get = (k: string) => q.get(k) ?? ''
+  const tab = get('tab') || 'Todas'
+  function update(o: Record<string, string>) {
+    const next = new URLSearchParams(q)
+    for (const [k, v] of Object.entries(o))
+      if (v) next.set(k, v)
+      else next.delete(k)
+    set(next, { replace: true })
+  }
+  const matches = (a: string | undefined, k: string) => norm(a).includes(norm(get(k)))
+  const list = rows('offer').filter(
+    ({ data: o, id }) =>
+      (!miles || o.category !== 'flight') &&
+      (tab === 'Encerradas'
+        ? !!o.expiresAt && Date.parse(o.expiresAt) <= Date.now()
+        : tab === 'Revisar'
+          ? !!o.review
+          : active(o)) &&
+      (tab !== 'Salvas' || tracking(id)?.saved) &&
+      (tab !== 'Para mim' ||
+        profile.airports.includes(o.origin ?? '') ||
+        profile.programs.includes(o.program ?? '')) &&
+      (!get('type') || get('type') === o.category) &&
+      matches(
+        [
+          o.title,
+          o.destination,
+          o.destination && city(o.destination),
+          o.region,
+          o.source,
+          o.program,
+          o.partner,
+        ].join(' '),
+        'q',
+      ) &&
+      matches(o.origin, 'origin') &&
+      matches(o.program, 'program') &&
+      matches(o.airline, 'airline') &&
+      matches(o.seller ?? o.source, 'seller') &&
+      (!get('kind') || o.kind === get('kind')) &&
+      (!get('from') || (o.depart && o.depart >= get('from'))) &&
+      (!get('to') || (o.depart && (o.back || o.depart) <= get('to'))) &&
+      (!get('max') || (o.currency === 'BRL' && (o.price ?? Infinity) <= +get('max') * 100)) &&
+      (!get('points') || (o.points ?? Infinity) <= +get('points')) &&
+      (!get('until') || (o.expiresAt && o.expiresAt.slice(0, 10) <= get('until'))),
+  )
+  return (
+    <div className="wrap page stack">
+      <div className="between">
+        <h1>{miles ? 'Pontos e milhas' : 'Promoções'}</h1>
+        <Add to={miles ? '/nova?milhas=1' : '/nova'}>Adicionar</Add>
+      </div>
+      <div className="tabs">
+        {['Todas', 'Para mim', 'Salvas', 'Encerradas', 'Revisar'].map((t) => (
+          <button className={t === tab ? 'active' : ''} key={t} onClick={() => update({ tab: t })}>
+            {t}
+          </button>
+        ))}
+      </div>
+      <div className="bar">
+        <label className="search">
+          <Search />
+          <input
+            aria-label="Pesquisar promoções"
+            placeholder="Destino, programa ou parceiro"
+            value={get('q')}
+            onChange={(e) => update({ q: e.target.value })}
+          />
+        </label>
+        <select
+          aria-label="Categoria"
+          value={get('type')}
+          onChange={(e) => update({ type: e.target.value })}
+        >
+          <option value="">Categorias</option>
+          {Object.entries(categories)
+            .filter(([k]) => !miles || k !== 'flight')
+            .map(([k, v]) => (
+              <option value={k} key={k}>
+                {v}
+              </option>
+            ))}
+        </select>
+        <button className="btn outline" onClick={() => show(true)}>
+          <SlidersHorizontal size={17} />
+          Filtros
+        </button>
+      </div>
+      <div className="between">
+        <p>
+          {list.length} {list.length === 1 ? 'oferta' : 'ofertas'}
+        </p>
+        {q.size > 0 && (
+          <button className="more" onClick={() => set({})}>
+            Limpar filtros
+          </button>
+        )}
+      </div>
+      {!list.length ? (
+        <Empty>Não há ofertas nesta seleção. Tente outros filtros ou adicione uma campanha.</Empty>
+      ) : (
+        <div className="cards">
+          {list.map((r) =>
+            r.data.category === 'flight' ? (
+              <Card key={r.id} r={r} />
+            ) : (
+              <article className="card campaign" key={r.id}>
+                <Save id={r.id} />
+                <Link className="body stack" to={'/oferta/' + r.id}>
+                  <TicketPercent />
+                  <small>
+                    {categories[r.data.category]} · {r.data.source}
+                  </small>
+                  <h3>{r.data.title}</h3>
+                  <strong>
+                    {r.data.bonusBps != null
+                      ? 'Até ' +
+                        Math.max(r.data.bonusBps, ...(r.data.tiers?.map((t) => t.bonusBps) ?? [])) /
+                          100 +
+                        '% de bônus'
+                      : 'Consultar condições'}
+                  </strong>
+                  <small>
+                    {deadline(r.data)} · {timestamp(r.data.observedAt)}
+                  </small>
+                </Link>
+              </article>
+            ),
+          )}
+        </div>
+      )}
+      {filters && (
+        <Modal title="Filtrar ofertas" close={() => show(false)}>
+          <form
+            className="form"
+            onSubmit={(e) => {
+              e.preventDefault()
+              const f = entries(e.currentTarget)
+              update(Object.fromEntries([...new FormData(e.currentTarget).keys()].map((k) => [k, f(k)])))
+              show(false)
+            }}
+          >
+            {Object.entries({
+              origin: 'Origem (IATA)',
+              airline: 'Companhia',
+              program: 'Programa',
+              seller: 'Vendedor',
+              from: 'Viagem a partir de',
+              to: 'Viagem até',
+              max: 'Preço anunciado até (R$)',
+              points: 'Máximo de pontos',
+              until: 'Vencimento até',
+            }).map(([k, v]) => (
+              <Field
+                key={k}
+                name={k}
+                label={v}
+                type={
+                  ['from', 'to', 'until'].includes(k)
+                    ? 'date'
+                    : ['points', 'max'].includes(k)
+                      ? 'number'
+                      : 'text'
+                }
+                defaultValue={get(k)}
+              />
+            ))}
+            <Select
+              name="kind"
+              label="Tipo"
+              options={{ '': 'Todos', ...kinds }}
+              defaultValue={get('kind')}
+            />
+            <button className="btn full">Aplicar filtros</button>
+          </form>
+        </Modal>
+      )}
+    </div>
+  )
+}

@@ -7,12 +7,12 @@ Atualização: 01/01/2027.
 | Fase | Estado |
 | --- | --- |
 | 0 — Validação | Contratos em supabase/functions/_shared/model.ts. SerpApi sob demanda com teto e ciclo explícitos, alertas e coleta manual para milhas. Detalhes em 04_FONTES_E_APIS.md |
-| 1 — Fundação e design | Em implementação. Node 26.15, npm 11, Vite, TS estrito, React e Tailwind. PGlite para testes SQL sem Docker |
-| 2 — Promoções | A iniciar |
+| 1 — Fundação e design | App e layout central revisados no Chrome. OAuth, convites e RLS em 001_foundation.sql, Private.tsx e cloud.ts. Node 26.15, npm 11, Vite, TS estrito, React e Tailwind. PGlite para testes SQL sem Docker |
+| 2 — Promoções | Mural, favoritos, filtros e expiração integrados. Cadastro e detalhe em curso |
 | 3 — Pontos/milhas | A iniciar |
 | 4 — Monitoramento | A iniciar |
-| 5 — Busca em reais | A iniciar |
-| 6 — Busca em milhas | A iniciar |
+| 5 — Busca em reais | Busca local, SerpApi sob demanda, calendário, explorar e quotas em 002 e functions/search. Testes de contrato, sem chave |
+| 6 — Busca em milhas | Pesquisa externa e comparação local. Sem API de resgate autorizada |
 | 7 — Carteiras | A iniciar |
 | 8 — Viagens e estratégias | A iniciar |
 | 9 — Histórico | A iniciar |
@@ -29,4 +29,4 @@ Atualização: 01/01/2027.
 
 ## Validação e próximos passos
 
-npm install concluído. Próxima entrega inclui inspeção das três jornadas centrais e isolamento do modo demo.
+npm run lint, typecheck, build e e2e -- layout passaram. Chrome 390/768/1440. Ajustes de densidade em celular. PGlite para RLS/convites, fixtures para voos. Próxima entrega integra os detalhes, formulários e notificações.

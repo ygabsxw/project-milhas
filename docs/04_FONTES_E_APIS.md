@@ -10,14 +10,22 @@ Uma fonte necessita de registro com domínio, canal, capacidades confirmadas, au
 
 | Provedor | Caminho | Limite conhecido na pesquisa | Decisão |
 | --- | --- | --- | --- |
-| [SerpApi](https://serpapi.com/pricing) | API de terceiros para resultados Google Voos | 250 buscas/mês grátis | Primeira integração sob demanda, se ainda disponível |
+| [SerpApi](https://serpapi.com/pricing) | API de terceiros para resultados Google Voos | Free com 250 buscas/mês e 50/h anunciadas | Adaptador sob demanda, inativo até configuração e validação da conta |
 | [Google Flights](https://support.google.com/travel/answer/6235879?hl=pt-BR) | Alertas de preço por e-mail e link de busca | Avisos em mudanças relevantes; não há garantia de frequência | Canal gratuito prioritário |
 | [KAYAK](https://www.kayak.com.br/c/alertadepreco/) | Alertas externos e links | Conferir termos e formato | Complementar |
 | [Aviasales Data API](https://support.travelpayouts.com/hc/en-us/articles/203956083-Requirements-for-Aviasales-data-API-access) | Dados em cache com token | Na pesquisa, 2–7 dias | Opcional para descoberta; não como confirmação |
-| [Aviasales Search API](https://support.travelpayouts.com/hc/en-us/articles/210995808-How-to-get-access-to-the-Aviasales-Search-API) | Busca ao vivo | Exigia 50.000 usuários ativos mensais | Adiar |
+| [Aviasales Search API](https://support.travelpayouts.com/hc/en-us/articles/210995808-How-to-get-access-to-the-Aviasales-Search-API) | Busca ao vivo | Exige 50.000 usuários ativos mensais | Adiar |
 | Skyscanner, Decolar e outras | Canal público, ofertas, alertas ou API oficialmente aprovada | Indeterminado | Investigar; não presumir acesso |
 
 Leia [busca Google Flights](https://serpapi.com/google-flights-api), [calendário](https://serpapi.com/google-flights-calendar-api) e [exploração](https://serpapi.com/google-travel-explore-api) da SerpApi. Definir moeda BRL, país Brasil e idioma pt-BR de acordo com os parâmetros documentados; validar passageiros, classe, datas, ida/volta, aeroportos e filtros suportados. A API pode exigir seleção do token de ida para obter voltas e chamadas adicionais para detalhamento. Inspecionar unidades, preço total, taxas, disponibilidade, bagagem, vendedor, deeplink e cache antes de expor UI. Se a fonte só informa “a partir de”, não converter em reserva disponível.
+
+### Busca integrada SerpApi
+
+A revisão documental de 01/01/2027 confirmou parâmetros e formatos de [itinerários](https://serpapi.com/google-flights-api), [calendário](https://serpapi.com/google-flights-calendar-api) e [exploração](https://serpapi.com/google-travel-explore-api). O adaptador limita chamadas aos três endpoints documentados e usa o cache do provedor quando disponível. A chamada inicial de ida e volta contém opções de ida com referência de preço. Escolher a ida usa mais uma chamada pelo token e recupera opções completas. Não se soma o preço das duas respostas. A conclusão do itinerário não confirma assentos, classe uniforme, taxas, franquia de bagagem ou reserva. Para grupos, o preço aparece com a unidade a confirmar até que a amostra real prove a semântica da fonte. O calendário e a exploração são indicativos, incluindo quando o usuário consulta um grupo.
+
+O calendário admite intervalo de até 200 dias, conforme o contrato. O fluxo de data flexível consulta uma janela em torno da ida com permanência baseada na volta informada. A exploração aceita datas exatas ou flexíveis. As regiões apoiam-se em identificadores do Google Knowledge Graph documentados pela SerpApi ou registrados no Wikidata. [América do Sul](https://www.wikidata.org/wiki/Q18) · [América do Norte](https://www.wikidata.org/wiki/Q49) · [Ásia](https://www.wikidata.org/wiki/Q48) · [África](https://www.wikidata.org/wiki/Q15)
+
+**Estado** — implementada, validada com fixtures sintéticas e sem consulta autenticada ao provedor. O limite Free de 250 buscas por mês e 50 por hora é referência anunciada. Erros e respostas em cache podem ser gratuitos no provedor. A aplicação provisiona toda tentativa conservadoramente, inclusive timeout, para manter o teto mesmo sem conciliação com o painel externo. [Planos e contabilização](https://serpapi.com/pricing) · [Termos](https://serpapi.com/legal)
 
 ## Provedores de resgate em pontos e milhas
 
@@ -29,7 +37,11 @@ Leia [busca Google Flights](https://serpapi.com/google-flights-api), [calendári
 | [EconoMilha](https://www.economilha.com/integracao-api) | Programas nacionais/internacionais, valores em dinheiro e milhas | Solicitar proposta quando autorizado e útil |
 | [Moblix](https://atendimento.moblix.com.br/) | Programas e tarifas de fornecedores | Candidata comercial opcional |
 
-Na pesquisa, a AwardFetch anunciava teste gratuito de 100 buscas **no site**, pacote de R$ 97 por 1.000 créditos e até quatro créditos por data, com página de planos mostrando entrada de R$ 100. Vinte idas e voltas, com oito créditos cada, usariam aproximadamente R$ 15,52 de valor do pacote de R$ 97. Preço de entrada, forma de cobrança, validade, cobertura, número de assentos e permissões ainda precisam de confirmação. Não tratar o teste web como API grátis, nem comprar pacote automaticamente.
+Em 01/01/2027, a página oficial da AwardFetch anunciava 100 buscas grátis no site, 1.000 créditos de API por R$ 97 e até quatro créditos por data. Vinte idas e voltas a oito créditos cada equivaleriam a R$ 15,52 desse pacote, além do valor de entrada necessário para adquirir os créditos. Essas referências exigem confirmação antes de contratar. O adaptador permanece desligado. [API AwardFetch](https://awardfetch.com/api)
+
+A API Partner do Seats.aero exige chave de parceiro ou Pro elegível. Seu MCP admite buscas anônimas em cache até 60 dias, com limite anunciado de mil requisições por IP por dia, para aplicativos e assistentes de IA. A documentação direciona outros aplicativos ao OAuth com conta Pro por titular. O Project Milhas oferece pesquisa externa e alerta pontual gratuito, com conferência do resgate no programa. [Seats.aero Free vs. Pro](https://docs.seats.aero/article/119-free-vs-pro-whats-included) · [MCP](https://developers.seats.aero/reference/mcp-overview) · [OAuth](https://developers.seats.aero/reference/overview) · [Termos](https://seats.aero/terms)
+
+EconoMilha oferece API comercial de busca e histórico sob proposta, com créditos contratados válidos por seis meses. Nenhuma franquia gratuita para o aplicativo foi publicada na página de integração. [EconoMilha API](https://www.economilha.com/integracao-api)
 
 **Estratégia sem custo:** adaptador external/manual sólido para Smiles, LATAM Pass e Azul Fidelidade, opção para TAP, Iberia, AAdvantage e outros. Abrir sites oficiais com parâmetros aceitos, oferecer copiar pesquisa, cadastrar cotação manual e importar alertas autorizados. Pesquisar provedores adicionais com acesso autorizado realmente gratuito. Se não houver opção viável, manter comparador funcional a partir dos dados obtidos, sem alegar cobertura ao vivo. A arquitetura deve aceitar novos adaptadores com capacidade de search/calendar/explore configurável por fonte.
 
@@ -66,6 +78,14 @@ A meta é zero gasto. As cotas gratuitas devem ser revalidadas com o plano real.
 Configuração server-side com limite total, alocação ajustável por finalidade, rate limit por membro e período real de renovação. Reservar atomicamente antes da chamada, inclusive retry; reconciliar somente com dados confiáveis do provedor, evitar subcontagem em timeout. Limitar quantidade de datas/rotas por operação e mostrar estimativa de chamadas. Reutilizar cache autorizado, consolidar a mesma consulta simultânea. Aos 80%, reduzir descoberta/revalidações. No teto, mostrar opções externas e permitir administração de reservas ainda dentro da cota. Desabilitar upgrade/overage. Não criar múltiplas contas para contornar limites.
 
 Monitorar dez rotas a cada 15 min custaria 28.800 chamadas em 30 dias, se uma chamada por rota. Por isso, usar alertas gratuitos e campanhas como gatilhos; não fazer polling indiscriminado. Se fornecedor oferecer somente valor comercial, deixar desativado.
+
+### Ativar uma conta já autorizada
+
+1. Confirme o Free, sem renovação antecipada automática ou créditos extras, e use uma chave dedicada a este app. Se houver consumo externo no ciclo atual, mantenha o limite ajustado à disponibilidade remanescente até a próxima renovação.
+2. Aplique a migração `002_flight_search.sql` junto das demais. Configure `SERPAPI_KEY`, `SERPAPI_MONTHLY_CAP` de 1 a 250 e `SERPAPI_BILLING_ANCHOR` no formato UTC `AAAA-MM-DDTHH:mm:ssZ` com a data e horário de renovação da conta. A aplicação repete o dia e horário por mês e usa o último dia nos meses mais curtos. Se o fornecedor mudar o ciclo, suspenda as chamadas enquanto reconcilia o saldo e a âncora.
+3. Configure um `SERPAPI_CURSOR_SECRET` aleatório com pelo menos 32 caracteres, independente da chave SerpApi, e informe `ALLOWED_ORIGINS` com as origens HTTPS exatas separadas por vírgulas. Publique a função `search` somente em ambiente autorizado. O gateway aceita tokens modernos e a função autentica com o Supabase e verifica vínculo familiar ativo antes de qualquer reserva. A volta usa cursor vinculado ao usuário e aos parâmetros por até 20 minutos.
+4. Mantenha `SERPAPI_CACHE_SECONDS=0` até ter retenção autorizada e limpeza programada. A deduplicação de pedidos em andamento e as cotas funcionam sem guardar resultados. Quando houver permissão, use de 1 a 900 segundos. Configure uma limpeza periódica do cache de acordo com a retenção permitida, removendo linhas com `expires_at <= clock_timestamp()` em `milhas_private.flight_search_leases`. A aplicação também descarta linhas expiradas ao reservar novas consultas. Remova reservas de `milhas_private.flight_search_usage` com mais de 65 dias, prazo usado para quotas e operação.
+5. Verifique o painel antes de consultar. A aplicação limita a três tentativas por minuto por membro e 45 por hora no projeto. Calendário e exploração dividem até 25% do orçamento mensal e são suspensos após consumo global de 80%, quando o teto mensal é de pelo menos cinco chamadas. Cada etapa de ida ou volta é contabilizada separadamente. A chamada autorizada inicial usa um crédito previsto. A volta, o calendário e a exploração precisam de orçamento adicional.
 
 ## Piloto de avaliação
 

@@ -2,7 +2,42 @@
 
 ## Desenvolvimento local
 
-Após criar o código, atualizar README com comandos efetivos. Esperado: Node.js LTS suportado, gerenciador de pacotes e lockfile, Supabase CLI (e Docker para stack local, se escolhido). Scripts de instalação, dev, lint, typecheck, test e build; migrações e seed demo separado. Se o ambiente não puder executar todos os serviços, mais de um modo de execução pode existir. Documentar quais persistem dados, quais usam fixtures e como validar cada modo. Não copiar credenciais ao configurar.
+Consulte a versão de Node.js e os comandos de instalação no [README](../README.md). Em desenvolvimento, é possível abrir a demonstração sem serviços externos. O modo privado usa o banco Supabase configurado, local ou hospedado. Mantenha os dados de demonstração e os bancos de teste separados da instância de uso familiar.
+
+### Banco e acesso privado
+
+Use `npm test -- tests/access.test.ts` para executar a migração de acesso no PostgreSQL embarcado do PGlite com contas sintéticas. O teste executa as políticas, permissões, gatilhos e funções SQL em um banco real em memória. Exercite o OAuth e o acesso HTTP separadamente após configurar o Supabase.
+
+Para testar a persistência pelo navegador, inicie o Docker e o Supabase CLI local com `supabase start`. Preencha `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` com os valores públicos da instância local e defina `VITE_APP_MODE=production`. Para experimentar Google localmente, habilite `[auth.external.google]` na cópia local de `supabase/config.toml` e aponte `client_id` e `secret` para as variáveis `env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)` e `env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_SECRET)`. Registre `http://127.0.0.1:54321/auth/v1/callback` no cliente OAuth do Google. [Guia oficial de Google OAuth no Supabase](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
+
+No projeto hospedado autorizado, configure a raiz do site (incluindo a barra final) em **Site URL** e na lista de redirecionamento. Registre no cliente OAuth a URL de callback indicada pelo Supabase, habilite o provedor Google e desative os provedores que não serão usados. O Google precisa poder criar uma identidade no Auth no primeiro login. A associação familiar é verificada no banco a cada leitura, gravação ou chamada autenticada da aplicação.
+
+Após aplicar as migrações e autenticar a primeira pessoa pelo Google, o operador do banco pode inicializar a família no editor SQL do projeto. Troque o e-mail fictício e os nomes antes de executar. A consulta exige uma conta confirmada com identidade Google e falha se esse usuário já estiver associado a uma família.
+
+```sql
+do $$
+declare
+  first_admin uuid;
+  new_family uuid;
+begin
+  select u.id into strict first_admin
+  from auth.users u
+  where lower(u.email) = lower('responsavel@example.com')
+    and u.email_confirmed_at is not null
+    and exists (
+      select 1 from auth.identities i
+      where i.user_id = u.id and i.provider = 'google'
+    );
+
+  insert into public.families (name) values ('Minha família') returning id into new_family;
+  insert into public.family_members (user_id, family_id, role, display_name)
+  values (first_admin, new_family, 'admin', 'Responsável');
+end $$;
+```
+
+No aplicativo, o administrador pode gerar um código para o e-mail de cada familiar e compartilhá-lo por um canal privado. O código é de uso único, expira em sete dias e fica vinculado ao e-mail confirmado. Um código novo invalida o anterior daquele e-mail. O familiar entra com Google e cola o código na tela de acesso. A revogação na lista de membros bloqueia novas operações no banco, inclusive com uma sessão já emitida. Um convite novo pode reativar o membro para a mesma família.
+
+As carteiras, os perfis, as ofertas e os alertas são privados ao titular. A lista da família exibe apenas os identificadores, nomes e papéis dos membros ativos. O responsável por uma viagem pode compartilhar a viagem com familiares específicos. As notas e alternativas inseridas nela acompanham o compartilhamento. A exclusão de uma viagem remove as notas e alternativas vinculadas.
 
 ## Configuração de produção privada (mediante autorização)
 
