@@ -110,6 +110,9 @@ for (const [width, height, insets] of [
     expect(profile.x + profile.width).toBeLessThan(width - right)
 
     const nav = page.getByRole('navigation', { name: 'Navegação principal' })
+    await expect(nav.getByRole('link')).toHaveCount(5)
+    await expect(nav.getByRole('link', { name: 'Buscar', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Buscar', exact: true })).toBeVisible()
     const promotions = nav.getByRole('link', { name: 'Promoções' })
     expect(
       await promotions.evaluate((element) => {

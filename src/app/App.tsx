@@ -56,7 +56,12 @@ export function App() {
           </Link>
           <nav aria-label="Navegação principal">
             {nav.map(([to, name, Icon]) => (
-              <NavLink key={to} end={to === '/'} to={to}>
+              <NavLink
+                key={to}
+                end={to === '/'}
+                to={to}
+                className={to === '/buscar' ? 'desktop-search' : undefined}
+              >
                 <Icon aria-hidden="true" />
                 <span>{name}</span>
               </NavLink>

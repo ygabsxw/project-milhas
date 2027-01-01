@@ -790,7 +790,7 @@ details[open] > summary:after {
   }
   nav {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(max-content, 1fr) repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(max-content, 1fr) repeat(2, minmax(0, 1fr));
     position: fixed;
     bottom: 0;
     left: 0;
@@ -801,7 +801,7 @@ details[open] > summary:after {
     padding: 0 calc(var(--safe-right) + 8px) calc(var(--safe-bottom) + 4px)
       calc(var(--safe-left) + 8px);
     background: white;
-    gap: 0;
+    gap: 0 6px;
   }
   nav a {
     font-size: clamp(10px, 2.8vw, 11px);
@@ -809,6 +809,9 @@ details[open] > summary:after {
     justify-content: center;
     text-align: center;
     gap: 4px;
+  }
+  nav .desktop-search {
+    display: none;
   }
   nav a span {
     max-inline-size: 100%;
