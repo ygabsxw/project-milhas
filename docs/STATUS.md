@@ -1,13 +1,13 @@
 # Status de desenvolvimento
 
-Atualização inicial: 01/01/2027.
+Atualização: 01/01/2027.
 
-**Estado:** documentação preparada. Ainda não há aplicação, migrações, credenciais, fontes conectadas ou implantação. O repositório parte do commit inicial.
+**Estado:** desenvolvimento na branch dev/milhas a partir de 623489b. Sem serviços configurados, envio real ou implantação.
 
 | Fase | Estado |
 | --- | --- |
-| 0 — Validação | A iniciar. Pesquisa preliminar registrada em 04_FONTES_E_APIS.md |
-| 1 — Fundação e design | A iniciar |
+| 0 — Validação | Contratos em supabase/functions/_shared/model.ts. SerpApi sob demanda com teto e ciclo explícitos, alertas e coleta manual para milhas. Detalhes em 04_FONTES_E_APIS.md |
+| 1 — Fundação e design | Em implementação. Node 26.15, npm 11, Vite, TS estrito, React e Tailwind. PGlite para testes SQL sem Docker |
 | 2 — Promoções | A iniciar |
 | 3 — Pontos/milhas | A iniciar |
 | 4 — Monitoramento | A iniciar |
@@ -24,9 +24,9 @@ Atualização inicial: 01/01/2027.
 - Brasil e destinos internacionais, pt-BR, BRL e moeda original quando necessário.
 - Meta R$ 0/mês, serviços pagos desativados.
 - Integração de busca de milhas em tempo real somente quando houver acesso viável e autorizado. Alternativa gratuita implementável: alertas, links e cotação manual.
-- Layout visual original a ser definido durante implementação.
+- Avoa, navegação em cinco áreas e imagens de destinos ilustrativas.
 - Documentos especificam a aplicação pretendida, ainda não resultados validados.
 
-## Próxima ação
+## Validação e próximos passos
 
-Executar PROMPT_CODEX.md. Inspecionar ambiente, registrar capacidades atuais dos fornecedores prioritários de acordo com docs/04_FONTES_E_APIS.md, iniciar fase 0 e desenvolver a fundação sem bloquear por credenciais. Manter este arquivo atualizado em cada entrega, incluindo comandos e resultados reais de validação, limitações, mudanças de decisões e próximos passos.
+npm install concluído. Próxima entrega inclui inspeção das três jornadas centrais e isolamento do modo demo.
