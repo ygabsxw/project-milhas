@@ -249,12 +249,7 @@ export function Home() {
             ))}
           </div>
         ) : (
-          <Empty>
-            Ainda não há anúncios recentes de passagens.{' '}
-            <Link className="more" to="/buscar">
-              Buscar passagens
-            </Link>
-          </Empty>
+          <Empty>Ainda não há anúncios recentes de passagens.</Empty>
         )}
         <div className="columns">
           <section>

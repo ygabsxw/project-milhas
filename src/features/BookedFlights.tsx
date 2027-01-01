@@ -371,9 +371,11 @@ export function BookedFlights({ full = false }: { full?: boolean }) {
             <b>Nenhum voo reservado por aqui</b>
             <p>Já tem uma passagem? Registre o voo para vê-lo na tela inicial.</p>
           </div>
-          <Link className="more" to="/buscar">
-            Buscar passagens <ArrowRight size={16} />
-          </Link>
+          {full && (
+            <Link className="more" to="/buscar">
+              Buscar passagens <ArrowRight size={16} />
+            </Link>
+          )}
         </div>
       )}
       {full && past.length > 0 && (

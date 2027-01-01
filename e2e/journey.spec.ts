@@ -3,7 +3,11 @@ import { isoDay } from '../src/domain/model'
 test.use({ viewport: { width: 390, height: 844 } })
 
 test('Registrar voos de duas companhias e conferir na página inicial', async ({ page }) => {
-  await page.goto('/voos')
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Buscar', exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Buscar passagens', exact: true })).toHaveCount(0)
+  await page.getByRole('link', { name: 'Ver meus voos', exact: true }).click()
+  await expect(page.getByRole('link', { name: 'Buscar passagens', exact: true })).toBeVisible()
   await expect(page.getByText('Nenhum voo reservado por aqui')).toBeVisible()
   await page.getByRole('button', { name: 'Registrar voo' }).click()
   await page.getByText('Preencher a partir de um calendário').click()
