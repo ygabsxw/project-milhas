@@ -6,7 +6,7 @@ O foco inicial é o mercado brasileiro, com voos nacionais e internacionais, ale
 
 ## Experimentar a Avoa
 
-A aplicação funciona localmente com um perfil de demonstração. A instalação privada para a família usa Google OAuth e pode usar Neon ou Supabase. Consulte o [estado das integrações](docs/STATUS.md) e o [guia de implantação](docs/08_OPERACAO.md) antes de usar dados reais.
+A aplicação funciona localmente com um perfil de demonstração. Abra a [Avoa publicada](https://avoa-milhas.gabrieldrvianna.workers.dev/) para entrar com Google ou e-mail e senha. Cada conta confirmada tem seu próprio espaço. Consulte o [estado das integrações](docs/STATUS.md) e o [guia de implantação](docs/08_OPERACAO.md) antes de usar dados reais.
 
 Use Node.js e npm (testados com Node 26.15 e npm 11). Na raiz do projeto, sem criar arquivo de ambiente, execute
 
@@ -30,6 +30,7 @@ Abra [a demonstração](http://127.0.0.1:5173/) e confirme a etiqueta **Demonstr
 | `npm run check:edge` | Deno nas quatro Edge Functions. O primeiro uso pode baixar dependências |
 | `npm run e2e` | Jornadas e navegação em três tamanhos no Chrome instalado, sem configuração externa |
 | `npm run build` | Checagem de tipos e versão privada estática em `dist/` |
+| `npm run test:auth` | Login por e-mail, confirmação e recuperação com endpoints Neon simulados em um build configurado |
 | `npm run test:pwa` | Após o build sem variáveis de conexão, verifica o bloqueio de acesso e o cache offline no Chrome |
 
 O build de produção sem as chaves públicas fica na tela de acesso. Para configurar a instalação real, siga [Operação](docs/08_OPERACAO.md). O arquivo [.env.example](.env.example) separa variáveis públicas e segredos do servidor.

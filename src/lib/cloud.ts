@@ -17,6 +17,7 @@ const supabase =
   privateMode && url && key ? createClient(url, key, { auth: { flowType: 'pkce' } }) : null
 
 export const usesNeon = neon !== null
+export const credentialClient = neon?.auth.getBetterAuthInstance()
 export const cloud = neon ?? supabase
 
 export function watchCloudSession(onChange: (userId: string | null) => void) {
@@ -144,23 +145,10 @@ export async function listFamilyMembers(): Promise<CloudAccess[]> {
   return data.map(accessFrom)
 }
 
-export async function createInvite(email: string): Promise<string> {
-  const { data, error } = await client().rpc('create_invite', { invited_email: email })
+export async function ensureWorkspace() {
+  const { data, error } = await client().rpc('ensure_workspace')
   if (error) throw new Error(error.message)
-  if (typeof data !== 'string') throw new Error('O convite não foi criado.')
-  return data
-}
-
-export async function acceptInvite(token: string) {
-  const { data, error } = await client().rpc('accept_invite', { invite_token: token.trim() })
-  if (error) throw new Error(error.message)
-  if (data !== true) throw new Error('O convite é inválido, expirou ou foi emitido para outra conta.')
-}
-
-export async function revokeMember(userId: string) {
-  const { data, error } = await client().rpc('revoke_member', { member_id: userId })
-  if (error) throw new Error(error.message)
-  if (data !== true) throw new Error('O acesso não pôde ser revogado.')
+  return data === true
 }
 
 export async function listRecords(): Promise<CloudRecord<unknown>[]> {

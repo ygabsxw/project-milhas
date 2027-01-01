@@ -1,4 +1,6 @@
 import { Pool } from 'pg'
+import { createRemoteJWKSet, jwtVerify } from 'jose'
+import { uuidPattern } from '../../supabase/functions/_shared/monitor-db.ts'
 import { neonDatabase } from './database.ts'
 import { createFlightHandler } from '../../supabase/functions/search/handler.ts'
 import {
@@ -9,11 +11,13 @@ import { createHandler as createIngest } from '../../supabase/functions/ingest-e
 import { createHandler as createTelegram } from '../../supabase/functions/telegram-webhook/handler.ts'
 
 let pool: Pool | undefined
+let jwks: ReturnType<typeof createRemoteJWKSet> | undefined
 const env = (name: string) => process.env[name]
 
 const db = neonDatabase(async (statement, values) => {
-  if (!env('DATABASE_URL')) throw new Error('database_not_configured')
-  pool ??= new Pool({ connectionString: env('DATABASE_URL'), max: 6, statement_timeout: 8000 })
+  const connectionString = env('DATABASE_URL_UNPOOLED') ?? env('DATABASE_URL')
+  if (!connectionString) throw new Error('database_not_configured')
+  pool ??= new Pool({ connectionString, max: 6, statement_timeout: 8000, connectionTimeoutMillis: 6000 })
   const connection = await pool.connect()
   try {
     await connection.query('begin')
@@ -30,18 +34,32 @@ const db = neonDatabase(async (statement, values) => {
 })
 
 async function authenticate(token: string) {
-  const endpoint = env('NEON_DATA_API_URL')
-  if (!endpoint) throw new Error('data_api_not_configured')
-  const response = await fetch(endpoint.replace(/\/$/, '') + '/rpc/avoa_session', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-    body: '{}',
-    signal: AbortSignal.timeout(5000),
-  })
-  if (response.status === 401 || response.status === 403) return null
-  if (!response.ok) throw new Error('data_api_unavailable')
-  const [session] = (await response.json()) as { user_id: string; active: boolean; admin: boolean }[]
-  return session && { userId: session.user_id, active: session.active, admin: session.admin }
+  const authUrl = env('NEON_AUTH_BASE_URL')
+  const jwksUrl = env('NEON_AUTH_JWKS_URL')
+  if (!authUrl || !jwksUrl) throw new Error('auth_not_configured')
+  const issuer = new URL(authUrl).origin
+  jwks ??= createRemoteJWKSet(new URL(jwksUrl), { timeoutDuration: 4000 })
+  let userId: string
+  try {
+    const { payload } = await jwtVerify(token, jwks, {
+      issuer,
+      audience: issuer,
+      algorithms: ['EdDSA'],
+      requiredClaims: ['sub', 'exp'],
+    })
+    if (!payload.sub || !uuidPattern.test(payload.sub) || payload.role !== 'authenticated') return null
+    userId = payload.sub
+  } catch {
+    return null
+  }
+  const { data, error } = await db
+    .from('family_members')
+    .select('role')
+    .eq('user_id', userId)
+    .eq('active', true)
+    .maybeSingle()
+  if (error) throw new Error('membership_unavailable')
+  return { userId, active: !!data, admin: data?.role === 'admin' }
 }
 
 const runtime = {

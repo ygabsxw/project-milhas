@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react'
-import { ArrowRight, LockKeyhole, LogOut, UsersRound } from 'lucide-react'
+import { ArrowRight, LogOut, UsersRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { demo, useApp } from '../app/store'
-import { Field, Section, entries } from '../app/ui'
+import { Section } from '../app/ui'
 import { timestamp } from '../domain/model'
-import { createInvite, revokeMember, signOut } from '../lib/cloud'
+import { signOut } from '../lib/cloud'
 import { searchFlightStatus, type FlightHealth } from '../lib/flights'
 import {
   pauseFeed,
@@ -16,8 +16,6 @@ import {
 export function Settings() {
   const { profile, session, flash } = useApp()
   const admin = session.role === 'admin'
-  const [token, set] = useState('')
-  const [busy, lock] = useState(false)
   return (
     <div className="wrap page stack">
       <div className="between">
@@ -31,7 +29,7 @@ export function Settings() {
           </button>
         )}
       </div>
-      <div className="detail">
+      <div>
         <section>
           <div className="panel stack">
             <h2>{profile.name || session.displayName}</h2>
@@ -74,76 +72,6 @@ export function Settings() {
                 Restaurar demonstração
               </button>
             </div>
-          )}
-        </section>
-        <section className="stack">
-          <h2>Acesso da família</h2>
-          <p className="hint">
-            <LockKeyhole size={18} />
-            Carteiras são individuais. Cada viagem só aparece para os participantes selecionados.
-          </p>
-          {demo ? (
-            <p>Convites e login com Google ficam disponíveis com o acesso privado configurado.</p>
-          ) : (
-            <>
-              {session.members.map((m) => (
-                <div className="line" key={m.userId}>
-                  <span>{m.displayName}</span>
-                  {session.userId === m.userId
-                    ? 'Você'
-                    : admin && (
-                        <button
-                          className="more"
-                          onClick={async () => {
-                            if (!confirm('Revogar o acesso de ' + m.displayName + '?')) return
-                            try {
-                              await revokeMember(m.userId)
-                              location.reload()
-                            } catch {
-                              flash('Não foi possível revogar o acesso.')
-                            }
-                          }}
-                        >
-                          Revogar acesso
-                        </button>
-                      )}
-                </div>
-              ))}
-              {admin && (
-                <form
-                  className="stack"
-                  onSubmit={async (e) => {
-                    e.preventDefault()
-                    lock(true)
-                    set('')
-                    try {
-                      set(await createInvite(entries(e.currentTarget)('email')))
-                    } catch {
-                      flash('Não foi possível criar o convite. Confira o e-mail e a permissão.')
-                    } finally {
-                      lock(false)
-                    }
-                  }}
-                >
-                  <Field label="E-mail Google do familiar" type="email" name="email" required />
-                  <button disabled={busy} className="btn">
-                    Gerar convite
-                  </button>
-                  {token && (
-                    <div className="panel stack">
-                      <p>
-                        Compartilhe o código em privado. A pessoa deve entrar com esse e-mail e colar o
-                        código. O site não envia e-mails.
-                      </p>
-                      <code>{token}</code>
-                      <button className="more" type="button" onClick={() => set('')}>
-                        Ocultar código
-                      </button>
-                    </div>
-                  )}
-                </form>
-              )}
-            </>
           )}
         </section>
       </div>

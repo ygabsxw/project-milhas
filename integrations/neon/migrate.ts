@@ -25,7 +25,11 @@ export function neonMigration(sql: string) {
     .replaceAll('auth.users', 'neon_auth."user"')
     .replace(/\banon\b/g, 'anonymous')
     .replace(/\bservice_role\b/g, 'avoa_worker')
-    .replace("u.raw_user_meta_data ->> 'full_name'", 'u.name')
+    .replaceAll("u.raw_user_meta_data ->> 'full_name'", 'u.name')
+    .replaceAll(
+      'not u.is_anonymous and u.email_confirmed_at is not null',
+      'u."emailVerified" and not coalesce(u.banned, false)',
+    )
     .replace(
       'u.email_confirmed_at is not null and not u.is_anonymous',
       `u."emailVerified" and exists (
@@ -65,7 +69,15 @@ create policy worker_edits_outbox on public.monitor_telegram_outbox
 `
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  console.log(
-    ['begin;', neonIdentitySql, ...readNeonMigrations(), neonWorkerSql, 'commit;'].join('\n\n'),
-  )
+  const version = process.argv[2]
+  let statements = [neonIdentitySql, ...readNeonMigrations(), neonWorkerSql]
+  if (version) {
+    if (!/^\d+$/.test(version)) throw new Error('Informe a versão numérica da migração.')
+    const file = readdirSync(migrationsPath).find(
+      (name) => name.startsWith(version + '_') && name.endsWith('.sql'),
+    )
+    if (!file) throw new Error('Migração não encontrada.')
+    statements = [neonMigration(readFileSync(new URL(file, migrationsPath), 'utf8'))]
+  }
+  console.log(['begin;', ...statements, 'commit;'].join('\n\n'))
 }

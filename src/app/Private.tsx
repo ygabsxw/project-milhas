@@ -1,7 +1,7 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, LockKeyhole } from 'lucide-react'
 import {
-  acceptInvite,
+  ensureWorkspace,
   cloud,
   deleteRecord,
   fetchAccess,
@@ -17,12 +17,12 @@ import {
 } from '../lib/cloud'
 import type { Offer, RecordRow } from '../domain/model'
 import { Store, type Adapter, type Session } from './store'
-import { Field } from './ui'
+import { CredentialLogin } from './CredentialLogin'
 
 const App = lazy(() => import('./App').then(({ App }) => ({ default: App })))
 
 type AccessState =
-  { screen: 'loading' | 'login' | 'invite' | 'error' } | { screen: 'app'; session: Session }
+  { screen: 'loading' | 'login' | 'blocked' | 'error' } | { screen: 'app'; session: Session }
 
 function createAdapter(userId: string): Adapter {
   return {
@@ -78,14 +78,15 @@ function ConnectedPrivate({ db }: { db: NonNullable<typeof cloud> }) {
         show({ screen: 'login' })
         return
       }
-      const access = await fetchAccess()
+      let access = await fetchAccess()
+      if (!access && (await ensureWorkspace())) access = await fetchAccess()
       if (!access) {
-        show({ screen: 'invite' })
+        show({ screen: 'blocked' })
         return
       }
       const members = await listFamilyMembers()
       if (!members.some((member) => member.userId === access.userId)) {
-        show({ screen: 'invite' })
+        show({ screen: 'blocked' })
         return
       }
       if (current === generation.current) setNotice('')
@@ -164,21 +165,6 @@ function ConnectedPrivate({ db }: { db: NonNullable<typeof cloud> }) {
     }
   }
 
-  async function join(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const token = String(new FormData(event.currentTarget).get('token') ?? '')
-    setBusy(true)
-    setNotice('')
-    try {
-      await acceptInvite(token)
-      await refresh()
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : 'Não foi possível usar o convite.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
   async function exit() {
     setNotice('')
     setBusy(true)
@@ -199,40 +185,26 @@ function ConnectedPrivate({ db }: { db: NonNullable<typeof cloud> }) {
           avoa
         </div>
         <LockKeyhole size={24} aria-hidden="true" />
-        <h1 id="private-title">Acesso da família</h1>
+        <h1 id="private-title">Entrar na Avoa</h1>
         {state.screen === 'loading' && <p role="status">Verificando seu acesso…</p>}
         {state.screen === 'login' && (
           <>
-            <p>Entre com a conta Google vinculada à sua família ou ao e-mail do convite.</p>
+            {usesNeon && <CredentialLogin onLogin={refresh} />}
             <div>
-              <button className="btn" type="button" onClick={enter} disabled={busy}>
+              <button
+                className={usesNeon ? 'btn outline' : 'btn'}
+                type="button"
+                onClick={enter}
+                disabled={busy}
+              >
                 {busy ? 'Abrindo Google…' : 'Entrar com Google'}{' '}
                 <ArrowRight size={17} aria-hidden="true" />
               </button>
             </div>
           </>
         )}
-        {state.screen === 'invite' && (
-          <>
-            <p>
-              Esta conta precisa de um convite. Cole o código recebido de quem administra a sua família.
-            </p>
-            <form className="stack" onSubmit={join}>
-              <Field
-                label="Código do convite"
-                name="token"
-                required
-                maxLength={72}
-                autoComplete="off"
-                spellCheck={false}
-              />
-              <div>
-                <button className="btn" type="submit" disabled={busy}>
-                  {busy ? 'Verificando…' : 'Aceitar convite'}
-                </button>
-              </div>
-            </form>
-          </>
+        {state.screen === 'blocked' && (
+          <p>Esta conta não tem acesso ativo. Confira se seu e-mail foi confirmado.</p>
         )}
         {state.screen === 'error' && (
           <>
@@ -251,7 +223,7 @@ function ConnectedPrivate({ db }: { db: NonNullable<typeof cloud> }) {
           </>
         )}
         {notice && <p role="alert">{notice}</p>}
-        {(state.screen === 'invite' || state.screen === 'error') && (
+        {(state.screen === 'blocked' || state.screen === 'error') && (
           <div>
             <button className="btn outline" type="button" onClick={exit} disabled={busy}>
               Sair
@@ -274,7 +246,7 @@ export function Private() {
           avoa
         </div>
         <LockKeyhole size={24} aria-hidden="true" />
-        <h1>Acesso da família</h1>
+        <h1>Entrar na Avoa</h1>
         <p>A conexão com a área privada ainda precisa ser configurada.</p>
       </section>
     </main>

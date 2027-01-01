@@ -45,8 +45,9 @@ Atualização: 01/01/2027.
 
 ## Implantação privada
 
-- A opção escolhida é Neon Free e Cloudflare Workers Static Assets conectado ao GitHub com a branch `main` em produção. Os dois projetos Supabase existentes seguem ativos. O repositório existente contém apenas código e documentação.
-- Criado o banco Avoa separado em PostgreSQL 17 a 0,25 CU. Auth, Data API, as quatro migrações e políticas foram configurados. O adaptador reaproveita as políticas de acesso e exige e-mail Google verificado para convites.
-- Publicadas as funções de busca, monitoramento, e-mail e Telegram no Neon. A API de dados e a busca negaram requisições sem sessão. O gateway também rejeitou um cabeçalho de gatilho enviado de fora.
-- O gatilho interno foi criado com intervalo de 30 minutos para respeitar a cota do compute. SerpApi, Gmail, feeds e Telegram seguem sem credenciais de produção e ainda não foram validados com dados reais.
-- Passaram 51 testes, incluindo dois testes do adaptador e do acesso no Neon, além de lint, tipos, build com URLs públicas de produção e checagem Deno. A credencial Google própria, o primeiro login e o aceite de convite no site publicado ainda exigem validação.
+- Avoa em Cloudflare Workers Static Assets, integrado ao repositório GitHub com `main` em produção e previews desativados. Os dois projetos Supabase existentes seguem ativos.
+- Banco dedicado Neon Free em PostgreSQL 17 a 0,25 CU. Auth, Data API, migrações 001 a 005 e políticas configurados. O primeiro login verificado cria um espaço individual. As contas e os dados existentes são preservados. A interface e as permissões para os códigos de convite foram removidas.
+- O Google OAuth próprio foi configurado e validado no site publicado. O login por e-mail e senha exige confirmação por código, e a recuperação revoga as sessões anteriores. O SMTP compartilhado do Neon foi mantido para o piloto de custo zero. O fluxo de cadastro e recuperação passou no Chrome com endpoints simulados. A entrega à caixa de entrada ainda depende da primeira confirmação real.
+- Funções de busca, monitoramento, e-mail e Telegram publicadas no Neon. As rotas e a API de dados negam requisições sem sessão. O gateway também rejeitou um cabeçalho de gatilho enviado de fora.
+- O gatilho interno foi criado com intervalo de 30 minutos para respeitar a cota do compute. SerpApi, Gmail, feeds e Telegram seguem sem credenciais de produção e sem validação com dados reais.
+- Passaram 51 testes, incluindo dois testes do adaptador e do acesso no Neon, além de lint, tipos, build e checagem Deno.
