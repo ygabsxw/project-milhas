@@ -1,0 +1,88 @@
+# 05 — Monitoramento e notificações
+
+## Objetivo
+
+Acompanhar continuamente fontes autorizadas sem computador local ligado. Descobrir campanhas anunciadas e quedas de preço por caminhos diferentes, consolidar os achados e avisar rapidamente quando houver benefício relevante. Não garantir detecção de todas as promoções do mercado. A latência de publicação/recebimento de cada canal é externa.
+
+```mermaid
+flowchart TD
+  A["Gmail e alertas externos"] --> E["Eventos idempotentes"]
+  B["Feeds e páginas autorizadas"] --> E
+  C["API de preços"] --> E
+  D["Cadastro manual"] --> E
+  E --> F["Extração e normalização"]
+  F --> G["Conciliação, evidências e versões"]
+  G --> H["Validade, elegibilidade e filtros"]
+  H --> I["Mural e histórico"]
+  H --> J["Outbox de alertas"]
+  J --> K["Central, Telegram e outros canais configurados"]
+```
+
+## Canais e agendamentos
+
+| Canal | Frequência inicial ajustável |
+| --- | --- |
+| Gmail dedicado | A cada 5 min via trigger Apps Script |
+| Feeds/páginas autorizados | 15–60 min, ou menor intervalo permitido pelo fornecedor |
+| Alertas Google Voos/KAYAK/Seats.aero | Ingestão conforme chegada; titular cria alerta no serviço e rearma avisos pontuais quando necessário |
+| Explorar destinos | Até uma chamada diária para uma origem, se há quota |
+| Cotações | Sob demanda e revalidação seletiva quando oportunidade corresponder a viagem |
+| Expiração | A cada 15 min e filtro por tempo em leitura |
+| Envio | Após ingestão ou batch a cada poucos minutos |
+| Resumo e lembretes | Horário local definido por membro |
+
+Usar timezone America/Sao_Paulo para preferências iniciais, configurável. Prazo informado pela fonte pode ter outro fuso. A meta experimental é 95% dos avisos recebidos na caixa processados e disponibilizados em até dez minutos, aferida após configuração. Newsletters de resumo diário não garantem oferta relâmpago em tempo útil.
+
+### Adapter Gmail
+
+Fornecer script instalável, instruções de criar caixa isolada e trigger, secret de ingestão server-side e configuração de remetentes/categorias. [Apps Script GmailApp](https://developers.google.com/apps-script/reference/gmail/gmail-app) tem permissão ampla, portanto usar caixa dedicada. [Gatilhos](https://developers.google.com/apps-script/reference/script/clock-trigger-builder) e [quotas](https://developers.google.com/apps-script/guides/services/quotas) devem ser conferidos. Em conta pessoal, a pesquisa indicava 90 min/dia de runtime de triggers; a cada 5 min são 288 execuções, média teórica máxima 18,75 s sem outras tarefas.
+
+- Assinar newsletters públicas em endereço dedicado. Para alertas ou campanhas exclusivas, o titular pode encaminhar mensagens selecionadas com filtros e identificação de proprietário validada. Não importar caixa pessoal inteira.
+- Associar mensagem privada ao membro por configuração confiável. Caso desconhecida, manter em revisão restrita a quem a importou ou responsável autorizado, sem publicar ao grupo.
+- Validar host de links, remetente e origem conforme o canal; remetente sozinho não comprova autenticidade. Limitar tamanho; sanitizar texto/links, remover dados pessoais, tokens individualizados, rastreadores e anexos desnecessários.
+- Fazer pedidos autenticados com assinatura e timestamp, e enviar apenas dados necessários. Idempotência por id estável da mensagem e fonte. Usar cursor/label após aceite do servidor; falhas preservam retry. Evitar reler toda a caixa. Impedir execuções concorrentes por lock.
+- Parser por fonte, fixtures sintéticas e versionamento. Quando desconhecido, criar item em revisão, sem gerar preço ou benefício inventado.
+
+### Feeds e páginas
+
+Registrar URLs permitidas, verificar termos e formatos e usar ETag/If-Modified-Since quando suportado. Respeitar rate limits, timeout, backoff exponencial com jitter e Retry-After. Não contornar páginas bloqueadas. Não autoabrir URLs arbitrárias provenientes do conteúdo. Com falha, preservar última observação e mostrar atraso/erro. Se a fonte parar de funcionar, pode desativá-la sem afetar as demais.
+
+## Extração e normalização
+
+Cada fonte retorna eventos com source_id, external_id, URL canônica segura, observed_at, published_at opcional, raw_digest, extraction_version, visibilidade, campos estruturados, evidências curtas e flags de dados ausentes.
+
+- Identificar modalidade e programa, datas e timezone, faixa de bônus, mínimo, paridade, prazo de crédito, exclusões, valor anunciado, unidade, moeda, condições e referências.
+- Separar notícias com múltiplos destinos em uma campanha e múltiplas rotas/cotações relacionadas.
+- Interpretar "a partir de", "até", "por trecho", "por pessoa", "exclusivo", porcentagens e moeda brasileira; preservar qualificador.
+- Uma campanha desconhecida pode ser válida mesmo sem preço ou itinerário. Dados ausentes não devem gerar desconto calculado ou notificação de meta atingida.
+- IA opcional somente para extrair/resumir campos difíceis, com mínimo de dados anonimizados, respostas estruturadas, referências e validação. Determinismo para cálculos e regras. Sem IA paga obrigatória.
+
+## Deduplicação e versões
+
+- Chave idempotente para evento bruto pelo identificador externo estável + fonte ou hash de conteúdo permitido.
+- Campanha: identidade por identificador oficial ou combinação de programa, parceiro, categoria, período, faixa e escopo. A mesma campanha em vários canais conserva proveniências, não cria cartões duplicados. Matching incerto vai à revisão.
+- Cotação: itinerário completo, data, cabine, grupo/passageiros, vendedor/programa, moeda e condição de bagagem. Preços diferentes são observações temporais. Não deduplicar produtos diferentes por compartilharem rota.
+- Alterações de prazo, preço, elegibilidade ou condições criam versão/evento relevante; mesmo conteúdo não gera novo aviso. Preferir regulamento oficial para condições, cotação recente para disponibilidade.
+- Separar status temporal da campanha, elegibilidade do titular e atualidade da cotação. Um erro, falta de resultados para um voo ou informação vencida não encerra automaticamente toda a campanha. Expiração por prazo declarado; sem prazo, marcar revisão.
+- Usar transação para versão e outbox. Lease com expiração para jobs; retries seguros; falhas repetidas visíveis ao administrador. Evitar prometida entrega exatamente uma vez em canais que não a oferecem.
+
+## Regras de alerta
+
+- Categoria/programa/loja/companhia; origem e destino por aeroporto, cidade, região; data de voo e duração; máximo total em reais, pontos por programa, custo por milheiro; bônus mínimo efetivo; clube e exclusões.
+- Quantidade de passageiros, cabine, bagagem, número de escalas, aeroportos alternativos e conexões conforme viagem.
+- Membro, perfil de clube, saldo e preferências apenas quando autorizado. Caso não possua dado de elegibilidade, não anunciar bônus garantido; enviar "a verificar" se preferência permitir.
+- Modos imediato, resumo, desligado; horários de silêncio; opção acompanhar todas as categorias. Filtros do mural não são regras de alerta automaticamente.
+- Avisar nova campanha, queda relevante, prazo alterado, assentos confirmados, alerta de bônus pendente/vencimento. Alterações negativas podem corrigir aviso anterior. Não enviar a mesma versão para o mesmo membro/canal repetidamente.
+- Idempotência de entrega por evento, versão relevante, membro e canal. Marcar tentativa, resultado, próximo retry. Respeitar limites dos canais.
+- Uma cotação para um passageiro pode ser pista para uma viagem de quatro, mas não confirma o objetivo. O destino genérico "Europa" não prova preço para Lisboa. Colocar em categoria distinta de sugestões.
+
+## Canais
+
+- Central interna com lidas/não lidas, abrir detalhe, salvar, silenciar regra e revisar histórico.
+- Telegram por bot controlado pela aplicação. Titular inicia o bot e confirma token temporário de vínculo gerado no site, vincular chat ao membro autenticado. Não expor saldos privados em grupos. Grupo familiar opcional somente quando explicitamente configurado. Revogar tokens/vínculos.
+- E-mail de resumo opcional por serviço autorizado dentro de cota. Nunca assumir entrega se apenas enfileirado. Web push PWA futuro se plataforma e custo forem adequados.
+- Em desenvolvimento, usar provider de captura local (sem envio real). Teste real de notificação apenas para destino autorizado.
+
+## Medição e manutenção
+
+Registrar hora de publicação quando disponível, recebimento local, extração, persistência e envio. Métricas: atraso p50/p95, campanhas válidas, duplicatas, parse errors, filas atrasadas, fonte sem sucesso, ofertas ainda úteis ao clicar, créditos de API, falsos positivos de elegibilidade. Exibir estado das integrações no painel e caminho manual de recuperação.
