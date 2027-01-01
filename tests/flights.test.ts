@@ -161,7 +161,7 @@ describe('Contrato SerpApi com dados sintéticos', () => {
       complete: true,
       unit: 'total',
       price: 300_550,
-      duration: 1200,
+      duration: 600,
       outbound: { from: 'GRU', to: 'LIS' },
       inbound: { from: 'LIS', to: 'GRU' },
     })

@@ -22,7 +22,12 @@ beforeAll(async () => {
     $$;
     create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz, is_anonymous boolean default false, raw_user_meta_data jsonb);
   `)
-  for (const file of ['001_foundation.sql', '002_flight_search.sql']) {
+  for (const file of [
+    '001_foundation.sql',
+    '002_flight_search.sql',
+    '003_monitoring.sql',
+    '004_public_feeds.sql',
+  ]) {
     await db.exec(readFileSync(new URL(`../supabase/migrations/${file}`, import.meta.url), 'utf8'))
   }
   await db.query('insert into auth.users (id) values ($1), ($2)', [a, b])
@@ -114,4 +119,19 @@ describe('Orçamento atômico SQL da busca', () => {
     expect((await claim(a, 'e', 8)).status).toBe('rate_limited')
     expect((await claim(b, 'f', 8)).status).toBe('reserved')
   })
+})
+
+it('limita a distribuição de feeds públicos à família ativa e permite pausa', async () => {
+  const key = 'feed:fixture'
+  const query = 'select * from public.public_feed_recipients($1,$2)'
+  expect((await db.query(query, [a, [a, b]])).rows).toEqual([{ user_id: b }])
+  expect((await db.query(query, [b, [a]])).rows).toEqual([])
+  const claimFeed = () =>
+    db.query("select lease from public.monitor_claim_feed($1,$2,'Teste')", [a, key])
+  expect((await claimFeed()).rows).toHaveLength(1)
+  await db.exec('update public.monitor_source_state set paused=true, next_run_at=now()')
+  expect((await claimFeed()).rows).toHaveLength(0)
+  await db.query('update public.family_members set active=false where user_id=$1', [b])
+  expect((await db.query(query, [a, [b]])).rows).toEqual([])
+  await db.query('update public.family_members set active=true where user_id=$1', [b])
 })

@@ -73,7 +73,7 @@ export function flightQuery(
     set('return_date', request.back)
     set('bags', request.bags)
     set('max_duration', request.maxDuration)
-    if (request.maxPriceMinor !== undefined) set('max_price', Math.floor(request.maxPriceMinor / 100))
+    if (request.maxPriceMinor !== undefined) set('max_price', Math.ceil(request.maxPriceMinor / 100))
   }
   if (mode !== 'explore') {
     set('outbound_times', request.departureHours?.join(','))
@@ -246,6 +246,8 @@ async function makeFlightOptions(
         : undefined
     const airline = [...new Set([...outbound.airlines, ...(inbound?.airlines ?? [])])].join(', ')
     const price = minor(row.price)
+    if (price !== undefined && request.maxPriceMinor !== undefined && price > request.maxPriceMinor)
+      continue
     const needsConfirmation = [
       inbound && outbound.to !== inbound.from && 'A volta sai de outro aeroporto',
       (outbound.airportChange || inbound?.airportChange) && 'Há troca de aeroporto na conexão',
@@ -275,10 +277,7 @@ async function makeFlightOptions(
       infants: request.infants + (request.infantsInSeat ?? 0),
       departureTime: outbound.depart.slice(11),
       arrivalTime: outbound.arrive.slice(11),
-      duration:
-        outbound.minutes !== undefined && (!inbound || inbound.minutes !== undefined)
-          ? outbound.minutes + (inbound?.minutes ?? 0)
-          : undefined,
+      duration: outbound.minutes,
       stops: Math.max(outbound.stops, inbound?.stops ?? 0),
       segments: segments.map(
         (item) =>
@@ -349,7 +348,7 @@ export async function normalizeSerpApi(
     for (const entry of rawPrices) {
       const row = obj(entry)
       const depart = flightDate(row.outbound_date)
-      const back = flightDate(row.return_date)
+      const back = request.back ? flightDate(row.return_date) : undefined
       const priceMinor = minor(row.price)
       if (
         priceMinor === undefined ||
@@ -388,7 +387,7 @@ export async function normalizeSerpApi(
       airport: airportCode(obj(row.destination_airport).code),
       country: shortText(row.country),
       depart: flightDate(row.start_date),
-      back: flightDate(row.end_date),
+      back: request.back || (!request.depart && request.duration) ? flightDate(row.end_date) : undefined,
       minutes: smallInt(row.flight_duration),
       stops: smallInt(row.number_of_stops),
       airline: shortText(row.airline),

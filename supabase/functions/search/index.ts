@@ -165,10 +165,13 @@ export async function handleFlightSearch(request: Request) {
 
     const provider = serpApiProvider(config.apiKey)
     const firstQuery = provider.query(search, today)
+    // O cache guarda a resposta normalizada que também depende dos filtros locais.
+    const cacheKey = (params: URLSearchParams) =>
+      `${params}&milhas_budget_minor=${search.maxPriceMinor ?? ''}`
     const cursors = await returnCursors(
       config.cursorSecret,
       userId,
-      await queryDigest(firstQuery),
+      await queryDigest(cacheKey(firstQuery)),
       now.getTime(),
     )
     const selected = search.returnToken ? await cursors.read(search.returnToken) : undefined
@@ -184,7 +187,7 @@ export async function handleFlightSearch(request: Request) {
     }
 
     const params = selected ? provider.query(search, today, selected.token) : firstQuery
-    const queryHash = await queryDigest(params)
+    const queryHash = await queryDigest(cacheKey(params))
     const sharedArgs = { p_user: userId, p_query_hash: queryHash }
     const { data: claim, error: claimError } = await service.rpc('claim_flight_search', {
       ...sharedArgs,
@@ -235,4 +238,4 @@ export async function handleFlightSearch(request: Request) {
   }
 }
 
-if (import.meta.main) Deno.serve(handleFlightSearch)
+Deno.serve(handleFlightSearch)

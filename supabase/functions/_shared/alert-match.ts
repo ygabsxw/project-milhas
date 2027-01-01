@@ -7,6 +7,7 @@ export type AlertMatchContext = {
   }
   profile?: { clubs?: string[]; levels?: string[]; banks?: string[] }
   registered?: boolean
+  usedBonus?: number
   now?: Date
 }
 
@@ -39,25 +40,40 @@ function totalBrl(offer: Offer): number | undefined {
   if (Number.isSafeInteger(total)) return total
 }
 
-function applicableBonus(offer: Offer, context: AlertMatchContext): number | undefined {
-  if (offer.requiresRegistration && !context.registered) return
-  const profile = context.profile
-  if (offer.excluded?.length && (
+export function knownBonusBps(offer: Offer, profile: AlertMatchContext['profile']): number | undefined {
+  if (Array.isArray(offer.excluded) && offer.excluded.length && (
     !offer.partner || offer.excluded.some((item) => agrees(item, offer.partner))
   )) return
-  if (offer.tiers?.length) {
-    const eligible = offer.tiers.filter((tier) =>
+  if (Array.isArray(offer.tiers) && offer.tiers.length) {
+    const eligible = offer.tiers.filter((tier) => tier && (
       (!tier.club || contains(profile?.clubs, tier.club)) &&
       (!tier.level || contains(profile?.levels, tier.level)) &&
-      (!tier.bank || contains(profile?.banks, tier.bank)),
-    )
+      (!tier.bank || contains(profile?.banks, tier.bank))
+    ))
     const bonuses = eligible.map((tier) => tier.bonusBps).filter((value) => Number.isSafeInteger(value) && value >= 0)
     if (bonuses.length) return Math.max(...bonuses)
-    return
   }
-  if (offer.kind === 'quote' || offer.kind === 'announcement') {
-    return offer.bonusBps
-  }
+  if (Number.isSafeInteger(offer.bonusBps) && offer.bonusBps! >= 0) return offer.bonusBps
+}
+
+function applicableBonus(offer: Offer, context: AlertMatchContext): number | undefined {
+  if (offer.requiresRegistration !== false && !context.registered) return
+  return knownBonusBps(offer, context.profile)
+}
+
+function effectivePurchasePoints(offer: Offer, context: AlertMatchContext): bigint | undefined {
+  const { points, min, multiple, cap } = offer
+  const bps = applicableBonus(offer, context)
+  if (bps === undefined || !Number.isSafeInteger(points) || points! <= 0 ||
+      (min !== undefined && points! < min) || (multiple !== undefined && (!multiple || points! % multiple))) return
+  const base = BigInt(points!)
+  const bonus = (base * BigInt(bps)) / 10_000n
+  if (cap === undefined) return base + bonus
+  if (!Number.isSafeInteger(cap) || cap < 0) return
+  const used = context.usedBonus ?? 0
+  if (!Number.isSafeInteger(used) || used < 0) return
+  const remaining = BigInt(Math.max(0, cap - used))
+  return base + (bonus > remaining ? remaining : bonus)
 }
 
 export function matchesAlert(rule: AlertRule, offer: Offer, context: AlertMatchContext = {}): boolean {
@@ -83,6 +99,13 @@ export function matchesAlert(rule: AlertRule, offer: Offer, context: AlertMatchC
   if (minSeats > 0 && (
     offer.kind !== 'quote' || !offer.complete || !Number.isSafeInteger(offer.seats) || offer.seats! < minSeats
   )) return false
+  if (minSeats > 0 && (rule.maxPrice !== undefined || rule.maxPoints !== undefined)) {
+    const { adults, children, infants } = offer
+    const counts = [adults, children, infants]
+    if (counts.some((value) => !Number.isSafeInteger(value) || value! < 0) || adults! < 1) return false
+    const pricedPassengers = adults! + children! + infants!
+    if (trip?.passengers !== undefined ? pricedPassengers !== trip.passengers : pricedPassengers < minSeats) return false
+  }
   if (rule.maxPrice !== undefined && !((totalBrl(offer) ?? Infinity) <= rule.maxPrice)) return false
   if (rule.maxPoints !== undefined && (
     !rule.program || offer.unit !== 'total' || !Number.isSafeInteger(offer.points) ||
@@ -91,9 +114,9 @@ export function matchesAlert(rule: AlertRule, offer: Offer, context: AlertMatchC
   if (rule.minBonusBps !== undefined && !((applicableBonus(offer, context) ?? -1) >= rule.minBonusBps)) return false
   if (rule.maxPerThousand !== undefined) {
     const total = totalBrl(offer)
-    if (offer.category !== 'purchase' || total === undefined || !Number.isSafeInteger(offer.points) || offer.points! <= 0) return false
-    if (!Number.isSafeInteger(rule.maxPerThousand) || rule.maxPerThousand < 0 ||
-      BigInt(total) * 1000n > BigInt(rule.maxPerThousand) * BigInt(offer.points!)) return false
+    const points = offer.category === 'purchase' ? effectivePurchasePoints(offer, context) : undefined
+    if (total === undefined || points === undefined || !Number.isSafeInteger(rule.maxPerThousand) ||
+        rule.maxPerThousand < 0 || (BigInt(total) * 1000n + points / 2n) / points > BigInt(rule.maxPerThousand)) return false
   }
   return true
 }

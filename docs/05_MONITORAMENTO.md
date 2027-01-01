@@ -86,3 +86,109 @@ Cada fonte retorna eventos com source_id, external_id, URL canônica segura, obs
 ## Medição e manutenção
 
 Registrar hora de publicação quando disponível, recebimento local, extração, persistência e envio. Métricas: atraso p50/p95, campanhas válidas, duplicatas, parse errors, filas atrasadas, fonte sem sucesso, ofertas ainda úteis ao clicar, créditos de API, falsos positivos de elegibilidade. Exibir estado das integrações no painel e caminho manual de recuperação.
+
+## Ativação da implementação
+
+A migração `003_monitoring.sql` habilita a fila de avisos de forma transacional para inclusões e mudanças em ofertas. Importe dados pelo cadastro manual, pela caixa Gmail dedicada ou por feed aprovado. A ingestão grava a campanha no escopo privado do titular configurado em cada canal. A proveniência da importação guarda fonte, versão do extrator, identificador, impressão do conteúdo e horários. O conteúdo integral da mensagem permanece no Gmail. Campanhas com dados ambíguos aparecem em **Revisar** para conferência do titular. Veja a fonte e ajuste os campos antes de publicar.
+
+### Gmail dedicado
+
+1. Aplique as migrações e disponibilize a função `ingest-email` com sua validação de assinatura ativada. Escolha um titular ativo pelo UUID de `family_members.user_id`.
+2. Configure `MAIL_CHANNELS` como secret da função. Cada canal tem um segredo próprio com ao menos 32 caracteres, dono fixo e lista de remetentes permitidos. Troque os endereços, domínio e política de exemplo pelos valores confirmados nas mensagens recebidas. `kind` aceita `announcement`, `editorial` ou `alert`. `timezone` só deve constar se o canal informar o fuso. `officialUrl` é um endereço público alternativo, inclusive quando a newsletter só fornece links com rastreamento. `category` e `program` podem ser fixos para canais com pauta definida.
+
+```json
+{
+  "caixa-viagens": {
+    "ownerId": "00000000-0000-0000-0000-000000000001",
+    "secret": "SUBSTITUA_POR_SECRET_EXCLUSIVO_DO_CANAL",
+    "sources": [
+      {
+        "id": "boletim",
+        "sender": "boletim@example.com",
+        "name": "Boletim autorizado",
+        "kind": "editorial",
+        "hosts": ["example.com"],
+        "officialUrl": "https://example.com/",
+        "timezone": "America/Sao_Paulo"
+      }
+    ]
+  }
+}
+```
+
+3. Na conta dedicada, crie um projeto Apps Script a partir de `integrations/apps-script/ProjectMilhas.gs` e `appsscript.json`. Habilite o serviço avançado Gmail no editor e, se o projeto usar um projeto Cloud padrão próprio, habilite a API Gmail também nesse projeto. A autorização precisa permitir leitura e alteração de marcadores de mensagens. [Serviço avançado Gmail](https://developers.google.com/apps-script/advanced/gmail).
+4. Configure as propriedades do script. Use `INGEST_URL` igual a `https://SEU_PROJETO.supabase.co/functions/v1/ingest-email`, `INGEST_CHANNEL` com o nome do canal, `INGEST_SECRET` com o mesmo segredo desse canal e `INGEST_SENDERS` com o objeto abaixo. O marcador de entrada padrão é `Milhas-coletar`, substituível por `INPUT_LABEL`. Crie o marcador antes da primeira importação e aplique-o às mensagens selecionadas. Confira apenas prefixos públicos de campanha em `pathPrefixes`.
+
+```json
+{
+  "boletim@example.com": {
+    "hosts": ["example.com"],
+    "pathPrefixes": ["/ofertas/", "/campanhas/"]
+  }
+}
+```
+
+5. Execute `importMilhasMail` uma vez com uma mensagem autorizada ou um modelo sintético em projeto de teste. Confira a campanha e o horário da fonte. Em caso de sucesso, instale `installMilhasTrigger`. Mensagens aceitas vão para `Milhas-importado`, resultados de origem indefinida para `Milhas-revisar-origem` e falhas transitórias permanecem no marcador inicial. `removeMilhasTrigger` desativa a coleta.
+
+A automação lê até oito mensagens por execução e extrai somente assunto curto, fatos reconhecidos em texto simples e endereço público sem parâmetros. Mensagens somente em HTML, anexos e alertas com regras incompletas podem exigir preenchimento manual. Ofertas em e-mail têm natureza anunciada ou indicativa. Um desconto genérico e um valor “a partir de” permanecem condicionais. As prioridades de Livelo, Esfera, Smiles, LATAM Pass, Azul Fidelidade, Melhores Destinos e Passageiro de Primeira estão em [Fontes e APIs](04_FONTES_E_APIS.md). A disponibilidade de newsletters, remetentes, formatos e autorização de uso ainda deve ser testada em cada conta dedicada. Foram conferidos o [gatilho de cinco minutos](https://developers.google.com/apps-script/reference/script/clock-trigger-builder) e o [limite diário de execução de gatilhos](https://developers.google.com/apps-script/guides/services/quotas). Consulte também a [listagem por marcador](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/list) e a [atualização por mensagem](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/modify).
+
+### Feeds RSS e Atom
+
+A migração `004_public_feeds.sql` permite pausar e retomar um feed já coletado em **Configurações → Fontes e limites**. A pausa impede a próxima reserva e preserva o intervalo da fonte. E-mails continuam individuais. Por padrão, o feed também pertence apenas ao titular. Se a fonte pública autorizar a distribuição familiar, use um administrador como `ownerId` e inclua `authorizedFamilyRecipients` com até 12 UUIDs dos destinatários autorizados no item do feed. Só membros ativos da mesma família recebem uma cópia privada nas próximas importações. Essa opção não compartilha o histórico nem replica mensagens da caixa pessoal.
+
+A lista `MONITOR_FEEDS` começa vazia. Habilite somente URLs de feeds cuja oferta pública, permissão, periodicidade e condições de uso tenham sido verificadas. Cada item tem os campos abaixo. `ownerId` define o escopo da oferta e `hosts` são os únicos domínios aceitos para links de campanha. Confira os domínios permitidos para requisições no adaptador `supabase/functions/monitor/feeds.ts`. Redirecionamentos e protocolos alternativos são bloqueados. A coleta respeita ETag, Last-Modified, Retry-After, tempo máximo de resposta e tamanho máximo do XML. O intervalo padrão é 60 minutos, com mínimo de 30. Falhas preservam o mural e ampliam o intervalo de nova tentativa.
+
+```json
+[
+  {
+    "id": "feed-autorizado",
+    "ownerId": "00000000-0000-0000-0000-000000000001",
+    "url": "https://DOMINIO_CADASTRADO/CAMINHO_OFICIAL_CONFIRMADO",
+    "approved": true,
+    "name": "Fonte de exemplo",
+    "kind": "editorial",
+    "hosts": ["DOMINIO_CADASTRADO"],
+    "intervalMinutes": 60,
+    "timezone": "America/Sao_Paulo"
+  }
+]
+```
+
+### Agendamento e fila
+
+Disponibilize a função `monitor`, configure `MONITOR_CRON_SECRET` com um segredo exclusivo de no mínimo 32 caracteres e habilite Cron e pg_net no Supabase. Em Vault, crie `milhas_project_url` com a URL do projeto e `milhas_cron_secret` com o mesmo valor da função. Use a interface do Vault para configurar os valores, mantendo o job sem segredos em texto. Os avisos internos e os feeds dependem desse agendamento na instalação remota.
+
+```sql
+select cron.schedule(
+  'milhas-monitor',
+  '*/5 * * * *',
+  $$
+  select net.http_post(
+    url := (select decrypted_secret from vault.decrypted_secrets where name = 'milhas_project_url')
+      || '/functions/v1/monitor',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'x-milhas-cron-secret', (
+        select decrypted_secret from vault.decrypted_secrets where name = 'milhas_cron_secret'
+      )
+    ),
+    body := '{}'::jsonb,
+    timeout_milliseconds := 60000
+  );
+  $$
+);
+```
+
+Consulte o [agendamento oficial de Edge Functions](https://supabase.com/docs/guides/functions/schedule-functions) e o [Vault](https://supabase.com/docs/guides/database/vault). Para pausar, use `select cron.unschedule('milhas-monitor');`. Um agendamento a cada cinco minutos gera até 8.928 invocações em um mês de 31 dias, além dos demais usos da aplicação.
+
+O worker verifica a validade e a compatibilidade da oferta, o escopo de compartilhamento e o estado da viagem. Metas de preço e pontos com um grupo de viajantes exigem a quantidade cotada e os assentos suficientes. Campanhas programadas entram na fila a partir da abertura. Antes de reservar entrega externa, a fila revalida a versão e a vigência atual. Uma correção da versão atual pode informar perda de validade. A fila usa reserva temporária, reordena novas tentativas e preserva falhas para intervenção. O painel administrativo mostra a fila, os horários das fontes e as falhas no escopo do titular. A central contém avisos de novas versões elegíveis e correções quando uma mudança deixa a oferta incompatível com a regra que gerou o aviso anterior. O Telegram agrupa avisos simultâneos do titular, respeita o horário de silêncio e agenda o resumo para as 9h locais. Em caso de silêncio até depois das 9h, o resumo é adiado. O processamento usa lotes limitados a 12 versões e 20 ações de Telegram. Eventos concluídos da fila e importações processadas têm retenção operacional de 90 dias. Campanhas, versões e avisos da central permanecem como registros do titular. O cron adiciona um lembrete interno por lote de pontos nos 14 dias anteriores ao vencimento e um lembrete ao atingir o prazo de crédito de uma transferência registrada ainda pendente. O prazo de recuperação do lembrete de crédito é de 14 dias. Esses lembretes abrem a carteira ou a campanha e não entram no Telegram.
+
+### Telegram
+
+Configure `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` sem arroba e `TELEGRAM_WEBHOOK_SECRET` no servidor. Use um segredo distinto do cron e da ingestão. Ative o webhook com `setWebhook` usando a URL `https://SEU_PROJETO.supabase.co/functions/v1/telegram-webhook`, `secret_token` correspondente e `allowed_updates` igual a `["message"]`. Veja os [parâmetros oficiais do webhook](https://core.telegram.org/bots/api#setwebhook) e [links de início](https://core.telegram.org/bots/features#deep-linking).
+
+Em **Família → Alertas**, gere um link individual, inicie o bot em uma conversa privada, consulte o vínculo e confirme no site. No app, habilite o Telegram nas regras desejadas. O envio usa texto genérico com acesso à central. A desvinculação está disponível no app e pelo comando `/stop` na conversa privada. Em caso de autorização para testar o envio, use primeiro um destinatário controlado e uma oferta sintética. A confirmação de entrega do Telegram indica aceite da API, sem confirmação de leitura.
+
+### Verificação local e estado dos conectores
+
+`npm test -- tests/monitor.test.ts tests/monitor-db.test.ts tests/monitor-gmail.test.ts` testa extração sintética, assinatura, contratos Gmail e Telegram, filtragem, horário, versionamento, vigência, idempotência, fila, lembretes, revogação e escopo. O PostgreSQL é exercitado em PGlite, com identidades de teste. O modo demonstração gera avisos locais ao cadastrar uma oferta compatível. A ingestão por Gmail, a coleta de feed e a entrega Telegram dependem de configuração e teste autorizados. O coletor genérico cobre RSS e Atom, com extração conservadora. A validação por fonte e os parsers especializados exigem amostras autorizadas.
