@@ -45,7 +45,7 @@ Atualização: 01/01/2027.
 
 ## Implantação privada
 
-- A opção escolhida é Neon Free e Cloudflare Workers Static Assets conectado ao GitHub. Os dois projetos Supabase existentes seguem ativos. O repositório existente contém apenas código e documentação.
+- A opção escolhida é Neon Free e Cloudflare Workers Static Assets conectado ao GitHub com a branch `main` em produção. Os dois projetos Supabase existentes seguem ativos. O repositório existente contém apenas código e documentação.
 - Criado o banco Avoa separado em PostgreSQL 17 a 0,25 CU. Auth, Data API, as quatro migrações e políticas foram configurados. O adaptador reaproveita as políticas de acesso e exige e-mail Google verificado para convites.
 - Publicadas as funções de busca, monitoramento, e-mail e Telegram no Neon. A API de dados e a busca negaram requisições sem sessão. O gateway também rejeitou um cabeçalho de gatilho enviado de fora.
 - O gatilho interno foi criado com intervalo de 30 minutos para respeitar a cota do compute. SerpApi, Gmail, feeds e Telegram seguem sem credenciais de produção e ainda não foram validados com dados reais.

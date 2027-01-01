@@ -60,7 +60,7 @@ Em caso de falha, pause os gatilhos, o cron e as fontes afetadas. Desative consu
 
 ## Implantação da Avoa no Neon Free e Cloudflare
 
-A instalação atual usa o projeto dedicado Avoa no Neon Free. O site é um Worker de arquivos estáticos conectado ao GitHub. A configuração do Worker em `wrangler.toml` serve `dist/` e permite abrir diretamente as rotas da SPA. Em [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/), vincule `ygabsxw/project-milhas`, use produção em `dev/milhas`, build `npm run build` e deploy `npx wrangler deploy`. Os previews ficam desativados.
+A instalação atual usa o projeto dedicado Avoa no Neon Free. O site é um Worker de arquivos estáticos conectado ao GitHub. A configuração do Worker em `wrangler.toml` serve `dist/` e permite abrir diretamente as rotas da SPA. Em [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/), vincule `ygabsxw/project-milhas`, use produção em `main`, build `npm run build` e deploy `npx wrangler deploy`. Os previews ficam desativados. Desenvolva em `dev/milhas` e promova a versão testada à `main` para publicar.
 
 Defina `VITE_APP_MODE=production` e as URLs públicas de Auth, Data API e Functions em `VITE_NEON_AUTH_URL`, `VITE_NEON_DATA_API_URL` e `VITE_NEON_FUNCTIONS_URL`. A URL da Data API termina em `/rest/v1`. A política de conexão limita o navegador às origens configuradas. Nenhuma senha de banco ou segredo de integração pertence às variáveis do build.
 
