@@ -12,7 +12,8 @@ create schema avoa_identity;
 revoke all on schema avoa_identity from public;
 grant usage on schema avoa_identity to authenticated;
 grant usage on schema public to authenticated, avoa_worker;
-create function avoa_identity.uid() returns uuid language sql stable set search_path = '' as $$
+-- Resolve only the current request's verified subject without exposing the auth schema.
+create function avoa_identity.uid() returns uuid language sql stable security definer set search_path = '' as $$
   select nullif(auth.user_id()::text, '')::uuid
 $$;
 revoke execute on function avoa_identity.uid() from public;

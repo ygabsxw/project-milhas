@@ -15,7 +15,6 @@ beforeAll(async () => {
     create role authenticated;
     create role anonymous;
     create schema auth;
-    grant usage on schema auth to authenticated;
     create function auth.user_id() returns text language sql stable as $$
       select nullif(current_setting('request.jwt.claim.sub', true), '')
     $$;
@@ -53,6 +52,10 @@ it('abre um espaço privado para e-mail verificado sem convites e preserva revog
     await tx.exec(
       `insert into public.records(kind,data) values ('wallet','{"program":"Smiles","points":500}')`,
     )
+    expect((await tx.query('select id from public.records')).rows).toHaveLength(1)
+    expect((await tx.query("select has_schema_privilege('auth', 'USAGE') as allowed")).rows).toEqual([
+      { allowed: false },
+    ])
     await asUser(unverifiedId)
     expect(await openWorkspace()).toBe(false)
     await asUser(memberId)
