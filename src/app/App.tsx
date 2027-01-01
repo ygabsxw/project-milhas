@@ -6,14 +6,13 @@ import { Notices } from '../features/Alerts'
 import { Detail } from '../features/Detail'
 import { useEffect } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { Bell, House, Plane, Search, TicketPercent, UserRound, Coins } from 'lucide-react'
+import { Bell, House, Plane, TicketPercent, UserRound, Coins } from 'lucide-react'
 import { demo, useApp } from './store'
 import { Board, Home } from '../features/Board'
 import { Results } from '../features/Results'
 import { BookedFlights } from '../features/BookedFlights'
 const nav = [
   ['/', 'Início', House],
-  ['/buscar', 'Buscar', Search],
   ['/voos', 'Meus voos', Plane],
   ['/promocoes', 'Promoções', TicketPercent],
   ['/milhas', 'Milhas', Coins],
@@ -56,12 +55,7 @@ export function App() {
           </Link>
           <nav aria-label="Navegação principal">
             {nav.map(([to, name, Icon]) => (
-              <NavLink
-                key={to}
-                end={to === '/'}
-                to={to}
-                className={to === '/buscar' ? 'desktop-search' : undefined}
-              >
+              <NavLink key={to} end={to === '/'} to={to}>
                 <Icon aria-hidden="true" />
                 <span>{name}</span>
               </NavLink>

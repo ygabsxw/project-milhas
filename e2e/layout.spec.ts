@@ -29,6 +29,11 @@ for (const [width, height] of [
     ]) {
       await page.goto(route)
       await expect(page.getByText('Demonstração', { exact: true })).toBeVisible({ timeout: 5000 })
+      if (route === '/') {
+        const nav = page.getByRole('navigation', { name: 'Navegação principal' })
+        await expect(nav.getByRole('link', { name: 'Buscar', exact: true })).toHaveCount(0)
+        await expect(page.getByRole('button', { name: 'Buscar', exact: true })).toBeVisible()
+      }
       if (route === '/familia/perfil') {
         await expect(page.getByRole('heading', { name: 'Meu espaço', exact: true })).toBeVisible()
         await expect(page.getByRole('heading', { name: 'Meu perfil', exact: true })).toBeVisible()

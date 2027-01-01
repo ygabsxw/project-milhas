@@ -810,9 +810,6 @@ details[open] > summary:after {
     text-align: center;
     gap: 4px;
   }
-  nav .desktop-search {
-    display: none;
-  }
   nav a span {
     max-inline-size: 100%;
     min-block-size: 2lh;
