@@ -1,5 +1,5 @@
 import { FunctionsHttpError } from '@supabase/supabase-js'
-import { cloud } from './cloud'
+import { invokeCloud } from './cloud'
 
 export { matchesAlert } from '../../supabase/functions/_shared/alert-match'
 export type { AlertMatchContext } from '../../supabase/functions/_shared/alert-match'
@@ -22,8 +22,7 @@ export type MonitoringStatus = {
 }
 
 async function action<T>(body: Record<string, unknown>): Promise<T> {
-  if (!cloud) throw new Error('Monitoramento remoto indisponível neste modo.')
-  const { data, error } = await cloud.functions.invoke<T>('monitor', { body })
+  const { data, error } = await invokeCloud<T>('monitor', body)
   if (error instanceof FunctionsHttpError) {
     const reply = await error.context.json().catch(() => ({}))
     if (reply.status === 'waiting_for_telegram')

@@ -4,6 +4,7 @@ import { emptyProfile, type Data, type Row, type RecordRow, type Tracking } from
 export const demo =
   import.meta.env.DEV &&
   !import.meta.env.VITE_SUPABASE_URL &&
+  !import.meta.env.VITE_NEON_AUTH_URL &&
   import.meta.env.VITE_APP_MODE !== 'production'
 export type Session = {
   userId: string

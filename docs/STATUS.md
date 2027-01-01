@@ -2,7 +2,7 @@
 
 Atualização: 01/01/2027.
 
-**Estado:** versão local executável na branch dev/milhas a partir de 623489b. Sem serviços configurados, envio real ou implantação.
+**Estado:** versão local executável na branch dev/milhas a partir de 623489b. A instalação remota no Neon Free está em ativação. Veja o estado operacional ao final.
 
 | Fase | Estado |
 | --- | --- |
@@ -42,3 +42,11 @@ Atualização: 01/01/2027.
 3. Ativar somente fontes permitidas. Validar a primeira consulta SerpApi com orçamento explícito. A busca automática de assentos em milhas segue sem fornecedor gratuito autorizado. As sugestões locais de aeroportos são parciais.
 4. Configurar [Gmail, feeds, Cron e Telegram](05_MONITORAMENTO.md) por canal autorizado. O extrator genérico exige revisão de informações ambíguas. Regras complexas e faixas segmentadas precisam de conferência manual. Ajustar os parsers com amostras autorizadas. O monitoramento remoto ainda não está ativo.
 5. Realizar o [piloto de 14 dias](07_ROADMAP.md) após a ativação para medir cobertura, precisão, duplicatas, atrasos, consumo e economia observada.
+
+## Implantação privada
+
+- A opção escolhida é Neon Free e Cloudflare Workers Static Assets conectado ao GitHub. Os dois projetos Supabase existentes seguem ativos. O repositório existente contém apenas código e documentação.
+- Criado o banco Avoa separado em PostgreSQL 17 a 0,25 CU. Auth, Data API, as quatro migrações e políticas foram configurados. O adaptador reaproveita as políticas de acesso e exige e-mail Google verificado para convites.
+- Publicadas as funções de busca, monitoramento, e-mail e Telegram no Neon. A API de dados e a busca negaram requisições sem sessão. O gateway também rejeitou um cabeçalho de gatilho enviado de fora.
+- O gatilho interno foi criado com intervalo de 30 minutos para respeitar a cota do compute. SerpApi, Gmail, feeds e Telegram seguem sem credenciais de produção e ainda não foram validados com dados reais.
+- Passaram 51 testes, incluindo dois testes do adaptador e do acesso no Neon, além de lint, tipos, build com URLs públicas de produção e checagem Deno. A credencial Google própria, o primeiro login e o aceite de convite no site publicado ainda exigem validação.

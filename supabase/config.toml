@@ -34,9 +34,12 @@ verify_jwt = false
 
 [functions.ingest-email]
 verify_jwt = false
+import_map = "./functions/deno.json"
 
 [functions.monitor]
 verify_jwt = false
+import_map = "./functions/deno.json"
 
 [functions.telegram-webhook]
 verify_jwt = false
+import_map = "./functions/deno.json"

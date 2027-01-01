@@ -6,7 +6,7 @@ O foco inicial é o mercado brasileiro, com voos nacionais e internacionais, ale
 
 ## Experimentar a Avoa
 
-A aplicação funciona localmente com um perfil de demonstração. A instalação privada para a família exige Supabase e Google OAuth. Consulte o [estado das integrações](docs/STATUS.md) e o [guia de implantação](docs/08_OPERACAO.md) antes de usar dados reais.
+A aplicação funciona localmente com um perfil de demonstração. A instalação privada para a família usa Google OAuth e pode usar Neon ou Supabase. Consulte o [estado das integrações](docs/STATUS.md) e o [guia de implantação](docs/08_OPERACAO.md) antes de usar dados reais.
 
 Use Node.js e npm (testados com Node 26.15 e npm 11). Na raiz do projeto, sem criar arquivo de ambiente, execute
 

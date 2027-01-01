@@ -58,6 +58,40 @@ No Cloudflare Pages, defina apenas as três variáveis VITE indicadas abaixo. Us
 
 Em caso de falha, pause os gatilhos, o cron e as fontes afetadas. Desative consultas externas com `SERPAPI_MONTHLY_CAP=0`. Recupere a última versão compatível do site e das funções, feche as abas antigas e valide o acesso. Preserve os dados e corrija o schema por nova migração após revisar o impacto.
 
+## Implantação da Avoa no Neon Free e Cloudflare
+
+A instalação atual usa o projeto dedicado Avoa no Neon Free. O site é um Worker de arquivos estáticos conectado ao GitHub. A configuração do Worker em `wrangler.toml` serve `dist/` e permite abrir diretamente as rotas da SPA. Em [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/), vincule `ygabsxw/project-milhas`, use produção em `dev/milhas`, build `npm run build` e deploy `npx wrangler deploy`. Os previews ficam desativados.
+
+Defina `VITE_APP_MODE=production` e as URLs públicas de Auth, Data API e Functions em `VITE_NEON_AUTH_URL`, `VITE_NEON_DATA_API_URL` e `VITE_NEON_FUNCTIONS_URL`. A URL da Data API termina em `/rest/v1`. A política de conexão limita o navegador às origens configuradas. Nenhuma senha de banco ou segredo de integração pertence às variáveis do build.
+
+Para uma instância Neon nova, habilite Managed Better Auth e Data API sem permissões automáticas. Execute `node integrations/neon/migrate.ts` para gerar o SQL de instalação, revise-o e aplique ao banco dedicado vazio em uma transação. O script reaproveita as migrações Supabase e adapta os nomes dos papéis e a identidade. Atualize o cache do esquema com `neon data-api refresh-schema`. As operações do navegador usam RLS. A função Node usa o papel restrito `avoa_worker` por transação e verifica a sessão por RPC autorizada pela Data API.
+
+Publique o backend com `neon functions deploy avoa --src integrations/neon/function.ts --project-id ID`. Configure `ALLOWED_ORIGINS` com a origem exata do Worker. A função tem as rotas `/search`, `/monitor`, `/ingest-email` e `/telegram-webhook`. Use as mesmas configurações de [busca](04_FONTES_E_APIS.md) e [monitoramento](05_MONITORAMENTO.md), com as URLs Neon para ingestão e callback do Telegram. No Neon, use um gatilho de função em `/tasks/monitor` a cada 30 minutos. O código aceita somente invocações com o cabeçalho reservado do agendador Neon. Um mês de 31 dias terá até 1.488 execuções, cerca de 31 CU-horas estimadas para janelas de cinco minutos a 0,25 CU, mais as horas de uso interativo. Acompanhe o painel e pause o gatilho se a tendência ameaçar o teto de 100 CU-horas. [Limites do Neon Free](https://neon.com/docs/introduction/plans)
+
+Para autenticar a família, adicione a origem exata do Worker aos domínios confiáveis do Neon Auth. Configure um cliente OAuth Web próprio no Google usando `<NEON_AUTH_BASE_URL>/callback/google` como URI autorizada. Use os escopos de identidade `openid`, `email` e `profile`. Registre o ID e o segredo do cliente na configuração do Google do Neon Auth. [Google OAuth no Neon](https://neon.com/docs/auth/guides/setup-oauth)
+
+Depois do primeiro login Google confirmado, inicialize a família com o SQL abaixo no editor do projeto Neon, substituindo o e-mail e os nomes de exemplo. A operação falha se a conta já estiver associada a uma família.
+
+```sql
+do $$
+declare
+  first_admin uuid;
+  new_family uuid;
+begin
+  select u.id into strict first_admin
+  from neon_auth."user" u
+  where lower(u.email) = lower('responsavel@example.com')
+    and u."emailVerified"
+    and exists (
+      select 1 from neon_auth.account a
+      where a."userId" = u.id and a."providerId" = 'google'
+    );
+  insert into public.families (name) values ('Minha família') returning id into new_family;
+  insert into public.family_members (user_id, family_id, role, display_name)
+  values (first_admin, new_family, 'admin', 'Responsável');
+end $$;
+```
+
 ## Variáveis de configuração
 
 Use [.env.example](../.env.example) como referência. Para desenvolvimento privado, coloque apenas as três variáveis do cliente em .env.local. Guarde os segredos no ambiente de cada serviço. As instruções de [busca](04_FONTES_E_APIS.md) e [monitoramento](05_MONITORAMENTO.md) mostram formatos, filtros, agendamento e testes.
@@ -91,6 +125,8 @@ Referência de pesquisa em 01/01/2027, confirmar ao criar contas:
 | Milhas comercial | R$ 0 | Desativada inicialmente |
 
 Meta, sem garantia de permanência dos planos gratuitos. Criar controles de cota, retenção e volume. Não ativar cobrança ou burlar limites. Usar alertas externos e alternativas manuais quando o teto é atingido. Se o projeto gratuito Supabase for pausado ou outra integração interrompida, o painel deve indicar último sucesso e instruções de retomada, sem prometer monitoramento contínuo nessa condição.
+
+O limite de dois projetos gratuitos ativos do Supabase vale entre as organizações em que a conta é proprietária ou administradora. Projetos pausados ficam fora dessa contagem. Preserve projetos em uso e confirme a vaga antes de criar a instância dedicada da Avoa. [Planos e limites do Supabase](https://supabase.com/docs/guides/platform/billing-on-supabase)
 
 ## Rotina de operação
 

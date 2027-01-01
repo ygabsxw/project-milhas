@@ -12,14 +12,17 @@
     "lint": "eslint src tests",
     "e2e": "playwright test",
     "test:pwa": "VERIFY_PWA=1 playwright test",
-    "check:edge": "deno check --no-lock --config supabase/functions/search/deno.json --node-modules-dir=manual supabase/functions/search/index.ts && deno check --no-lock --no-config --node-modules-dir=none supabase/functions/monitor/index.ts supabase/functions/ingest-email/index.ts supabase/functions/telegram-webhook/index.ts"
+    "check:edge": "deno check --no-lock --config supabase/functions/search/deno.json --node-modules-dir=manual supabase/functions/search/index.ts && deno check --no-lock --config supabase/functions/deno.json --node-modules-dir=none supabase/functions/monitor/index.ts supabase/functions/ingest-email/index.ts supabase/functions/telegram-webhook/index.ts"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^6.0.2",
     "@fontsource-variable/manrope": "^6.0.1",
+    "@neon/neon-js": "^0.10.5",
     "@supabase/supabase-js": "^2.121.0",
     "@tailwindcss/vite": "^4.3.5",
+    "fast-xml-parser": "^5.12.2",
     "lucide-react": "^1.98.0",
+    "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.8",
@@ -31,6 +34,7 @@
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",

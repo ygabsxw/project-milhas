@@ -1,5 +1,5 @@
-import { XMLParser } from 'npm:fast-xml-parser@5.12.2'
-import { dbRows, importItem, requireDb, sourceKeyPattern, uuidPattern, type AdminDb } from '../_shared/monitor-db.ts'
+import { XMLParser } from 'fast-xml-parser'
+import { dbRows, importItem, requireDb, sourceKeyPattern, uuidPattern, type AdminDb, type MonitorRuntime } from '../_shared/monitor-db.ts'
 import { safeText, type SourcePolicy } from '../_shared/monitor-import.ts'
 import { readBody, sha256 } from '../_shared/monitor-security.ts'
 
@@ -14,8 +14,8 @@ const trustedHosts = new Set([
 ])
 const maxFeedBytes = 512_000
 
-function config(): Feed[] {
-  const feeds = JSON.parse(Deno.env.get('MONITOR_FEEDS') || '[]') as Feed[]
+function config(env: MonitorRuntime['env']): Feed[] {
+  const feeds = JSON.parse(env('MONITOR_FEEDS') || '[]') as Feed[]
   if (!Array.isArray(feeds) || feeds.length > 8) return []
   return feeds.filter((feed) => {
     try {
@@ -128,6 +128,6 @@ async function collect(db: AdminDb, policy: Feed) {
   }).eq('owner_id', policy.ownerId).eq('source_key', sourceKey).eq('lease', state.lease))
 }
 
-export async function collectFeeds(db: AdminDb) {
-  await Promise.allSettled(config().map((feed) => collect(db, feed)))
+export async function collectFeeds(db: AdminDb, env: MonitorRuntime['env']) {
+  await Promise.allSettled(config(env).map((feed) => collect(db, feed)))
 }

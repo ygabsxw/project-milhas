@@ -1,4 +1,4 @@
 {
  "compilerOptions":{"target":"ES2023","lib":["ES2023","DOM","DOM.Iterable"],"types":["vite/client","node"],"module":"ESNext","moduleResolution":"Bundler","allowImportingTsExtensions":true,"strict":true,"skipLibCheck":true,"jsx":"react-jsx","noUnusedLocals":true,"noUnusedParameters":true,"noEmit":true,"verbatimModuleSyntax":true},
- "include":["src","tests","vite.config.ts","e2e"]
+ "include":["src","integrations/neon","tests","vite.config.ts","e2e"]
 }

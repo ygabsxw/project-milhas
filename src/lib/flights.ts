@@ -1,5 +1,5 @@
 import { FunctionsHttpError } from '@supabase/supabase-js'
-import { cloud } from './cloud'
+import { cloud, invokeCloud } from './cloud'
 import {
   emptyFlightResult,
   flightMode,
@@ -95,7 +95,7 @@ export async function searchFlights(request: FlightSearchRequest): Promise<Fligh
       'Busca externa e cotações manuais estão disponíveis.',
     )
   try {
-    const { data, error } = await cloud.functions.invoke<FlightSearchResult>('search', { body: request })
+    const { data, error } = await invokeCloud<FlightSearchResult>('search', request)
     if (error instanceof FunctionsHttpError) {
       const response = await (error.context as Response).json().catch(() => undefined)
       if (response && 'status' in response && Array.isArray(response.flights))
@@ -115,9 +115,7 @@ export async function searchFlights(request: FlightSearchRequest): Promise<Fligh
 export async function searchFlightStatus(): Promise<FlightHealth> {
   if (!cloud) return { configured: false, admin: false }
   try {
-    const { data, error } = await cloud.functions.invoke<FlightHealth>('search', {
-      body: { intent: 'health' },
-    })
+    const { data, error } = await invokeCloud<FlightHealth>('search', { intent: 'health' })
     if (!error && data) return data
   } catch {
     /* A busca continua disponível por fontes externas. */

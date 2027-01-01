@@ -1,5 +1,4 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { ArrowRight, LockKeyhole } from 'lucide-react'
 import {
   acceptInvite,
@@ -13,6 +12,8 @@ import {
   saveRecord,
   signInWithGoogle,
   signOut,
+  usesNeon,
+  watchCloudSession,
 } from '../lib/cloud'
 import type { Offer, RecordRow } from '../domain/model'
 import { Store, type Adapter, type Session } from './store'
@@ -55,7 +56,7 @@ function createAdapter(userId: string): Adapter {
   }
 }
 
-function ConnectedPrivate({ db }: { db: SupabaseClient }) {
+function ConnectedPrivate({ db }: { db: NonNullable<typeof cloud> }) {
   const [state, setState] = useState<AccessState>({ screen: 'loading' })
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
@@ -102,10 +103,7 @@ function ConnectedPrivate({ db }: { db: SupabaseClient }) {
 
   useEffect(() => {
     let deferred: ReturnType<typeof setTimeout> | undefined
-    const {
-      data: { subscription },
-    } = db.auth.onAuthStateChange((_event, session) => {
-      const user = session?.user.id ?? null
+    const unsubscribe = watchCloudSession((user) => {
       if (user !== identity.current) {
         generation.current += 1
         identity.current = user
@@ -113,7 +111,7 @@ function ConnectedPrivate({ db }: { db: SupabaseClient }) {
         setNotice('')
         setBusy(false)
       }
-      // O callback do Supabase retorna antes de consultar sessão ou PostgREST.
+      // Consulte a sessão fora do callback do SDK.
       clearTimeout(deferred)
       deferred = setTimeout(() => {
         void refresh()
@@ -122,14 +120,15 @@ function ConnectedPrivate({ db }: { db: SupabaseClient }) {
     const whenVisible = () => {
       if (!document.hidden) void refresh()
     }
-    const timer = setInterval(whenVisible, 30_000)
+    // Uma aba aberta em repouso não mantém o compute do Neon acordado.
+    const timer = usesNeon ? undefined : setInterval(whenVisible, 30_000)
     document.addEventListener('visibilitychange', whenVisible)
     window.addEventListener('focus', whenVisible)
     return () => {
       generation.current += 1
       clearTimeout(deferred)
       clearInterval(timer)
-      subscription.unsubscribe()
+      unsubscribe()
       document.removeEventListener('visibilitychange', whenVisible)
       window.removeEventListener('focus', whenVisible)
     }

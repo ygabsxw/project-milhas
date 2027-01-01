@@ -1,11 +1,15 @@
-import { storedKey } from './keys.ts'
-import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.121.0'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { canonicalUrl, parseCandidate, type ImportCandidate, type SourcePolicy } from './monitor-import.ts'
 import { sha256 } from './monitor-security.ts'
 
 export const uuidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i
 export const sourceKeyPattern = /^[a-z0-9_-]{1,48}$/
-export type AdminDb = SupabaseClient
+export type AdminDb = Pick<SupabaseClient, 'from' | 'rpc'>
+export type MonitorRuntime = {
+  env: (name: string) => string | undefined
+  adminDb: () => AdminDb
+  authenticate: (token: string) => Promise<string | null>
+}
 
 export function requireDb<T>(result: { data: T; error: unknown }): T {
   if (result.error) throw new Error('database_error')
@@ -14,13 +18,6 @@ export function requireDb<T>(result: { data: T; error: unknown }): T {
 
 export function dbRows<T>(result: { data: T[] | null; error: unknown }): T[] {
   return requireDb(result) ?? []
-}
-
-export function adminDb(): AdminDb {
-  const url = Deno.env.get('SUPABASE_URL')
-  const key = storedKey('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY')
-  if (!url || !key) throw new Error('not_configured')
-  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
 }
 
 export async function activeMember(db: AdminDb, ownerId: string): Promise<boolean> {
