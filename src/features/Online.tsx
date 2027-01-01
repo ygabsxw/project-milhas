@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { useApp } from '../app/store'
 import { Empty, External, Field, Select, entries } from '../app/ui'
 import { city } from '../domain/airports'
 import { cabins, dateRange, money, passengers, shortDate, timestamp, type Search } from '../domain/model'
@@ -40,13 +41,16 @@ const resultMessages: Record<FlightSearchResult['status'], string> = {
 
 function FlightTimes({ leg, label }: { leg: FlightLeg; label: string }) {
   const flightLength = leg.minutes ? ` · ${Math.floor(leg.minutes / 60)}h ${leg.minutes % 60}min` : ''
+  const departDay = leg.depart.slice(0, 10)
+  const arriveDay = leg.arrive.slice(0, 10)
   return (
     <div>
       <b>
         {label} · {leg.from} {leg.depart.slice(11)} → {leg.to} {leg.arrive.slice(11)}
       </b>
       <p className="hint">
-        {shortDate(leg.depart.slice(0, 10))} ·{' '}
+        {shortDate(departDay)}
+        {arriveDay !== departDay && ` · Chegada em ${shortDate(arriveDay)}`} ·{' '}
         {leg.stops ? `${leg.stops} ${leg.stops === 1 ? 'escala' : 'escalas'}` : 'Direto'}
         {flightLength}
       </p>
@@ -63,17 +67,17 @@ function FlightRow({
   busy: boolean
   onSelect: (token: string) => void
 }) {
+  const legs = flight.inbound ? [flight.outbound, flight.inbound] : [flight.outbound]
   return (
     <article className="stack line">
       <div className="between">
         <div>
-          <h3>
-            {city(flight.destination)}
-            {flight.destination && ` · ${flight.destination}`}
-          </h3>
+          <h3>{flight.airline || 'Companhia a confirmar'}</h3>
           <p className="hint">
-            {flight.airline} · {flight.cabin && cabins[flight.cabin]} · horários locais
+            {city(flight.outbound.from)} ({flight.outbound.from}) → {city(flight.outbound.to)} (
+            {flight.outbound.to})
           </p>
+          <p className="hint">{flight.cabin && `${cabins[flight.cabin]} · `}Horários locais</p>
         </div>
         <div>
           <b>
@@ -93,11 +97,24 @@ function FlightRow({
       {flight.inbound && <FlightTimes leg={flight.inbound} label="Volta" />}
       <details>
         <summary>Trechos e condições</summary>
-        <ul>
-          {flight.segments?.map((leg, index) => (
-            <li key={`${index}-${leg}`}>{leg}</li>
-          ))}
-        </ul>
+        {legs.map((leg, index) => (
+          <ul
+            key={`${index}-${leg.depart}`}
+            aria-label={index === 0 ? 'Trechos da ida' : 'Trechos da volta'}
+          >
+            {leg.segments.map((segment) => (
+              <li key={`${segment.number}-${segment.depart}`}>
+                <b>
+                  {segment.airline} · {segment.number}
+                </b>{' '}
+                · {segment.from} {segment.depart.slice(11)} → {segment.to} {segment.arrive.slice(11)}
+                {segment.operatingAirline && segment.operatingAirline !== segment.airline && (
+                  <small> · Operado por {segment.operatingAirline}</small>
+                )}
+              </li>
+            ))}
+          </ul>
+        ))}
         <p className="hint">{flight.details}</p>
         <p className="hint">Confirme assentos, taxas e bagagem na fonte.</p>
       </details>
@@ -289,11 +306,20 @@ function readFilters(
 
 function OnlineSearch({ s }: { s: Search }) {
   const mode = s.destinations.length === 0 ? 'explore' : s.flex > 0 ? 'calendar' : 'flights'
+  const { pathname, search, key } = useLocation()
+  const { flightSearchIntent } = useApp()
+  const form = useRef<HTMLFormElement>(null)
   const [flexibleExplore, setFlexibleExplore] = useState(mode === 'explore' && s.flex > 0)
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<FlightSearchResult>()
   const [request, setRequest] = useState<FlightSearchRequest>()
   const [first, setFirst] = useState<FlightSearchResult>()
+
+  useEffect(() => {
+    if (flightSearchIntent.current !== pathname + search || !form.current) return
+    flightSearchIntent.current = null
+    form.current.requestSubmit()
+  }, [flightSearchIntent, key, pathname, search])
 
   async function run(next: FlightSearchRequest) {
     setBusy(true)
@@ -304,6 +330,7 @@ function OnlineSearch({ s }: { s: Search }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (busy) return
     const next = readFilters(event, s, mode, flexibleExplore)
     setFirst(undefined)
     setRequest(next)
@@ -335,7 +362,7 @@ function OnlineSearch({ s }: { s: Search }) {
         </Empty>
       ) : (
         <>
-          <form onSubmit={submit} className="stack">
+          <form ref={form} onSubmit={submit} className="stack">
             <details>
               <summary>Filtros da consulta</summary>
               <div className="form">
@@ -347,6 +374,7 @@ function OnlineSearch({ s }: { s: Search }) {
                 <Select
                   label="Escalas"
                   name="stops"
+                  defaultValue=""
                   options={{ '': 'Qualquer', 0: 'Direto', 1: 'Até uma', 2: 'Até duas' }}
                 />
                 <Field
@@ -431,6 +459,7 @@ function OnlineSearch({ s }: { s: Search }) {
                         <Select
                           label="Mês de viagem"
                           name="month"
+                          defaultValue=""
                           options={{ '': 'Qualquer mês disponível', ...nextMonths() }}
                         />
                         {s.back && (
@@ -452,8 +481,9 @@ function OnlineSearch({ s }: { s: Search }) {
             </details>
             <p className="hint">
               A consulta usa uma chamada.{' '}
-              {mode === 'flights' && s.back ? 'Consultar a volta usa outra chamada. ' : ''}
-              {flightCapabilities[mode]}
+              {mode === 'flights'
+                ? s.back && 'Escolher a volta usa mais uma chamada.'
+                : flightCapabilities[mode]}
             </p>
             <div className="row">
               <button className="btn" disabled={busy}>

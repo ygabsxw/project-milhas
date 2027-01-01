@@ -1,4 +1,10 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page, type Request } from '@playwright/test'
+import type { RecordRow } from '../src/domain/model'
+import type { FlightSearchRequest } from '../supabase/functions/search/contracts'
+import { normalizeSerpApi } from '../supabase/functions/search/serpapi'
+
+const id = 'e1ec7419-ff1e-4dd2-93e9-92545f7c1180'
+const email = 'conta@example.com'
 
 test('Login oferece cadastro verificado e recuperação sem código de convite', async ({ page }) => {
   const calls: string[] = []
@@ -45,9 +51,11 @@ test('Login oferece cadastro verificado e recuperação sem código de convite',
   )
 })
 
-test('Perfil troca senha com verificação e permite usar código por e-mail', async ({ page }) => {
-  const id = 'e1ec7419-ff1e-4dd2-93e9-92545f7c1180'
-  const email = 'conta@example.com'
+async function mockAccount(
+  page: Page,
+  handle: (path: string, request: Request) => unknown,
+  records: RecordRow[] = [],
+) {
   const token = [
     Buffer.from('{"alg":"none"}').toString('base64url'),
     Buffer.from(JSON.stringify({ sub: id, exp: Math.floor(Date.now() / 1000) + 600 })).toString(
@@ -55,8 +63,6 @@ test('Perfil troca senha com verificação e permite usar código por e-mail', a
     ),
     'fixture',
   ].join('.')
-  const payloads: unknown[] = []
-  let resetRequested = false
   await page.route('https://*.neon.tech/**', async (route) => {
     const request = route.request()
     const path = new URL(request.url()).pathname
@@ -84,13 +90,21 @@ test('Perfil troca senha com verificação e permite usar código por e-mail', a
         headers,
         json: [{ user_id: id, family_id: id, role: 'admin', display_name: 'Pessoa teste' }],
       })
-    if (path.endsWith('/records')) return route.fulfill({ headers, json: [] })
+    if (path.endsWith('/records'))
+      return route.fulfill({ headers, json: request.method() === 'POST' ? { id } : records })
+    return route.fulfill({ headers, json: (await handle(path, request)) ?? { status: true } })
+  })
+}
+
+test('Perfil troca senha com verificação e permite usar código por e-mail', async ({ page }) => {
+  const payloads: unknown[] = []
+  let resetRequested = false
+  await mockAccount(page, (path, request) => {
     if (path.endsWith('/change-password')) payloads.push(request.postDataJSON())
     if (path.endsWith('/email-otp/request-password-reset')) {
       expect(request.postDataJSON()).toEqual({ email })
       resetRequested = true
     }
-    return route.fulfill({ headers, json: { status: true } })
   })
 
   await page.goto('/familia/perfil')
@@ -117,4 +131,108 @@ test('Perfil troca senha com verificação e permite usar código por e-mail', a
   const online = page.getByRole('region', { name: 'Busca integrada de passagens' })
   await expect(online.getByRole('button', { name: 'Consultar voos' })).toBeVisible()
   await expect(online).toBeInViewport()
+})
+
+test('Busca pela região de Miami em um clique e mostra aeroportos e companhias', async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const searches: FlightSearchRequest[] = []
+  await mockAccount(page, (path, request) => {
+    if (!path.endsWith('/search')) return
+    const query = request.postDataJSON() as FlightSearchRequest
+    searches.push(query)
+    return normalizeSerpApi(
+      {
+        search_metadata: { status: 'Success' },
+        search_parameters: { currency: 'BRL' },
+        best_flights: [
+          {
+            flights: [
+              {
+                departure_airport: { id: 'VCP', time: `${query.depart} 09:00` },
+                arrival_airport: { id: 'FLL', time: `${query.depart} 16:45` },
+                airline: 'Azul',
+                flight_number: 'AD 0001',
+                duration: 525,
+              },
+            ],
+            price: 2_950,
+            total_duration: 525,
+          },
+        ],
+      },
+      query,
+      { today: query.depart, startedAt: Date.now() },
+    )
+  })
+
+  await page.goto('/')
+  const dialog = page.getByRole('dialog')
+  await page.getByRole('button', { name: /Origem/ }).click()
+  await dialog.getByLabel('Cidade ou aeroporto').fill('Viracopos')
+  await dialog.getByRole('button', { name: /Viracopos.*VCP/ }).click()
+  await expect(page.getByRole('button', { name: /Origem Viracopos VCP/ })).toBeVisible()
+  await page.getByRole('button', { name: /Origem/ }).click()
+  await dialog.getByLabel('Cidade ou aeroporto').fill('SP')
+  await dialog.getByRole('button', { name: /São Paulo e região/ }).click()
+  await page.getByRole('button', { name: /Destino Qualquer lugar/ }).click()
+  await dialog.getByLabel('Cidade ou aeroporto').fill('Miami')
+  await expect(dialog.getByRole('button', { name: /Fort Lauderdale.*FLL/ })).toBeVisible()
+  await dialog.getByRole('button', { name: /Miami e região/ }).click()
+  await page.getByLabel('Tipo de viagem').selectOption('one')
+  await page.getByRole('button', { name: 'Buscar', exact: true }).click()
+
+  await expect(page.getByRole('heading', { name: 'Azul' })).toBeVisible()
+  await expect(page.getByText('Campinas (VCP) → Fort Lauderdale (FLL)')).toBeVisible()
+  await expect(page.getByText('Ida · VCP 09:00 → FLL 16:45')).toBeVisible()
+  await page.getByText('Trechos e condições', { exact: true }).click()
+  await expect(page.getByText('Azul · AD 0001', { exact: true })).toBeVisible()
+  expect(searches).toHaveLength(1)
+  expect(searches[0]).toMatchObject({ origins: ['GRU', 'CGH', 'VCP'], destinations: ['MIA', 'FLL'] })
+  expect(searches[0].maxStops).toBeUndefined()
+  await page.screenshot({ path: info.outputPath('voos-miami.png'), fullPage: true })
+
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Consultar voos' })).toBeEnabled()
+  expect(searches).toHaveLength(1)
+})
+
+test('Mural mostra anúncios recentes na primeira aba e oferece links dos programas', async ({
+  page,
+}) => {
+  const recent = new Date().toISOString()
+  const old = new Date(Date.now() - 8 * 86_400_000).toISOString()
+  const editorial = (recordId: string, title: string, observedAt: string): RecordRow => ({
+    id: recordId,
+    owner_id: id,
+    updated_at: observedAt,
+    trip_id: null,
+    kind: 'offer',
+    data: {
+      title,
+      observedAt,
+      category: 'transfer',
+      source: 'Fonte teste',
+      kind: 'editorial',
+      freshness: 'announced',
+      review: true,
+    },
+  })
+  await mockAccount(page, () => undefined, [
+    editorial('1', 'Transferência bonificada de teste', recent),
+    editorial('2', 'Anúncio antigo de teste', old),
+  ])
+  await page.goto('/promocoes')
+  await expect(page.getByRole('heading', { name: 'Transferência bonificada de teste' })).toBeVisible()
+  await expect(page.getByText('Condições a confirmar na fonte')).toBeVisible()
+  await expect(page.getByText('Anúncio antigo de teste')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Registrar manualmente' })).toHaveCount(0)
+  await page.getByRole('link', { name: 'Milhas', exact: true }).click()
+  await page.getByText('Consultar nos programas de pontos e milhas', { exact: true }).click()
+  await expect(page.getByRole('link', { name: 'Livelo', exact: true })).toHaveAttribute(
+    'href',
+    'https://www.livelo.com.br/ofertas',
+  )
+  await expect(page.getByRole('link', { name: 'Esfera', exact: true })).toBeVisible()
 })

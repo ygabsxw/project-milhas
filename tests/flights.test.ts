@@ -97,6 +97,50 @@ describe('Contrato SerpApi com dados sintéticos', () => {
     expect(parseSearchRequest({ ...query, api_key: 'not-accepted' }, today).request).toBeUndefined()
   })
 
+  it('consulta São Paulo e Miami por região e conserva o aeroporto e a companhia de cada opção', async () => {
+    const validated = parseSearchRequest(
+      {
+        ...query,
+        origins: ['GRU', 'CGH', 'VCP'],
+        destinations: ['MIA', 'FLL'],
+      },
+      today,
+    )
+    if (!validated.request) throw Error(validated.error)
+    const params = flightQuery(validated.request, today)
+    expect(params.get('departure_id')).toBe('CGH,GRU,VCP')
+    expect(params.get('arrival_id')).toBe('FLL,MIA')
+    expect(params.has('stops')).toBe(false)
+
+    const floridaFlight = (from: string, to: string, airline: string) => ({
+      ...outbound,
+      flights: [
+        {
+          ...outbound.flights[0],
+          departure_airport: { ...outbound.flights[0].departure_airport, id: from },
+          arrival_airport: { ...outbound.flights[0].arrival_airport, id: to },
+          airline,
+        },
+      ],
+    })
+    const result = await normalizeSerpApi(
+      {
+        ...fixture,
+        best_flights: [
+          floridaFlight('VCP', 'FLL', 'Azul'),
+          floridaFlight('GRU', 'MIA', 'Outra companhia'),
+        ],
+        other_flights: [floridaFlight('VCP', 'PBI', 'Fora da região')],
+      },
+      validated.request,
+      context,
+    )
+    expect(result.flights).toMatchObject([
+      { origin: 'VCP', destination: 'FLL', airline: 'Azul' },
+      { origin: 'GRU', destination: 'MIA', airline: 'Outra companhia' },
+    ])
+  })
+
   it('guarda o valor em centavos e a hora observada sem atribuir total ao grupo ou presumir bagagem', async () => {
     const result = await normalizeSerpApi(
       { ...fixture, best_flights: [outbound], other_flights: [outbound] },

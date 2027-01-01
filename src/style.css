@@ -267,9 +267,11 @@ nav a.active:after {
   letter-spacing: -0.025em;
 }
 .segment em {
+  display: block;
   font-style: normal;
   color: var(--sub);
   font-size: 12px;
+  line-height: 1.3;
 }
 .routepair {
   position: relative;
@@ -495,6 +497,13 @@ dialog::backdrop {
   max-height: 36dvh;
   overflow: auto;
 }
+.airport-choice {
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  flex: 1;
+  min-height: 44px;
+}
 label {
   font-size: 14px;
   font-weight: 600;
@@ -659,7 +668,7 @@ details[open] > summary:after {
     font-size: 14px;
   }
   .segment em {
-    display: none;
+    font-size: 11px;
   }
   .searchbox {
     padding: 17px;

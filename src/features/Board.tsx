@@ -25,8 +25,9 @@ import {
   type Row,
 } from '../domain/model'
 import { city, photo } from '../domain/airports'
-import { Add, Empty, Field, Modal, Save, Section, Select, entries } from '../app/ui'
+import { Empty, External, Field, Modal, Save, Section, Select, entries } from '../app/ui'
 import { useApp } from '../app/store'
+import { awardSearchSources, pointsCampaignSources } from '../lib/flights'
 import { SearchBox } from './SearchBox'
 
 function metrics(o: Offer, profile: Profile, registered = false) {
@@ -113,7 +114,7 @@ export function Card({ r, compact = false }: { r: Row<'offer'>; compact?: boolea
       <Link to={'/oferta/' + r.id}>
         <div className="photo">
           {img ? <img src={'/' + img + '.webp'} loading="lazy" alt="" /> : <TicketPercent size={40} />}
-          <span className="label">{kinds[o.kind]}</span>
+          <span className="label">{o.review ? 'A confirmar' : kinds[o.kind]}</span>
         </div>
         <div className="body stack">
           <div className="between">
@@ -274,6 +275,7 @@ export function Board({ miles = false }: { miles?: boolean }) {
     [filters, show] = useState(false)
   const get = (k: string) => q.get(k) ?? ''
   const tab = get('tab') || 'Todas'
+  const now = Date.now()
   function update(o: Record<string, string>) {
     const next = new URLSearchParams(q)
     for (const [k, v] of Object.entries(o))
@@ -281,15 +283,22 @@ export function Board({ miles = false }: { miles?: boolean }) {
       else next.delete(k)
     set(next, { replace: true, flushSync: true })
   }
+  const recentEditorial = (offer: Offer) =>
+    offer.review &&
+    offer.kind === 'editorial' &&
+    Date.parse(offer.observedAt) > now - 7 * 86_400_000 &&
+    Date.parse(offer.observedAt) <= now &&
+    (!offer.startsAt || Date.parse(offer.startsAt) <= now) &&
+    (!offer.expiresAt || Date.parse(offer.expiresAt) > now)
   const matches = (a: string | undefined, k: string) => norm(a).includes(norm(get(k)))
   const list = rows('offer').filter(
     ({ data: o, id }) =>
       (!miles || o.category !== 'flight') &&
       (tab === 'Encerradas'
-        ? !!o.expiresAt && Date.parse(o.expiresAt) <= Date.now()
+        ? !!o.expiresAt && Date.parse(o.expiresAt) <= now
         : tab === 'Revisar'
           ? !!o.review
-          : active(o) &&
+          : (active(o, now) || recentEditorial(o)) &&
             o.freshness !== 'stale' &&
             (!o.depart || o.kind !== 'quote' || o.depart >= isoDay())) &&
       (tab !== 'Salvas' || tracking(id)?.saved) &&
@@ -381,7 +390,7 @@ export function Board({ miles = false }: { miles?: boolean }) {
       </div>
       <div className="between">
         <p>
-          {list.length} {list.length === 1 ? 'oferta' : 'ofertas'}
+          {list.length} {list.length === 1 ? 'publicação' : 'publicações'}
         </p>
         {q.size > 0 && (
           <button className="more" onClick={() => set({})}>
@@ -391,15 +400,9 @@ export function Board({ miles = false }: { miles?: boolean }) {
       </div>
       {!list.length ? (
         <Empty>
-          Não há ofertas nesta seleção.{' '}
-          {tab !== 'Revisar' &&
-          rows('offer').some(({ data }) => data.review && (!miles || data.category !== 'flight')) ? (
-            <Link className="more" to={(miles ? '/milhas' : '/promocoes') + '?tab=Revisar'}>
-              Ver anúncios a confirmar
-            </Link>
-          ) : (
-            'Tente outros filtros.'
-          )}
+          {q.size
+            ? 'Nenhuma publicação corresponde a esta seleção.'
+            : 'As fontes automáticas ainda não trouxeram publicações recentes para este mural.'}
         </Empty>
       ) : (
         <div className="cards">
@@ -415,6 +418,7 @@ export function Board({ miles = false }: { miles?: boolean }) {
                     {categories[r.data.category]} · {r.data.source}
                   </small>
                   <h3>{r.data.title}</h3>
+                  {r.data.review && <span className="warn">Condições a confirmar na fonte</span>}
                   <CampaignBenefit
                     o={r.data}
                     profile={profile}
@@ -429,7 +433,21 @@ export function Board({ miles = false }: { miles?: boolean }) {
           )}
         </div>
       )}
-      <Add to={miles ? '/nova?milhas=1' : '/nova'}>Registrar manualmente</Add>
+      {miles && (
+        <details className="panel">
+          <summary>Consultar nos programas de pontos e milhas</summary>
+          <p className="hint">
+            Veja campanhas na Livelo e na Esfera ou consulte assentos em milhas nos programas aéreos.
+          </p>
+          <div className="row">
+            {[...pointsCampaignSources, ...awardSearchSources].map((source) => (
+              <External key={source.name} url={source.url}>
+                {source.name}
+              </External>
+            ))}
+          </div>
+        </details>
+      )}
       {filters && (
         <Modal title="Filtrar ofertas" close={() => show(false)}>
           <form

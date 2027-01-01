@@ -22,6 +22,11 @@ export { flightCapabilities, flightRegions } from '../../supabase/functions/sear
 
 export const cashSearchUrl = 'https://www.google.com/travel/flights?hl=pt-BR'
 
+export const pointsCampaignSources = [
+  { name: 'Livelo', url: 'https://www.livelo.com.br/ofertas' },
+  { name: 'Esfera', url: 'https://www.esfera.com.vc/transfira-pontos-esfera' },
+] as const
+
 export const awardSearchSources = [
   {
     name: 'Smiles',

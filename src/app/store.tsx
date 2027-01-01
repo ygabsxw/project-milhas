@@ -1,4 +1,12 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react'
 import { emptyProfile, type Data, type Row, type RecordRow, type Tracking } from '../domain/model'
 
 export const demo =
@@ -21,6 +29,7 @@ export type Adapter = {
 }
 type State = {
   session: Session
+  flightSearchIntent: RefObject<string | null>
   rows: <K extends keyof Data>(kind: K) => Row<K>[]
   save: <K extends keyof Data>(kind: K, data: Data[K], id?: string, tripId?: string) => Promise<string>
   remove: (id: string) => Promise<void>
@@ -47,6 +56,7 @@ export function Store({
   const [failed, fail] = useState(false)
   const [msg, flash] = useState('')
   const epoch = useRef(0)
+  const flightSearchIntent = useRef<string | null>(null)
   async function refresh() {
     const rev = ++epoch.current
     try {
@@ -125,6 +135,7 @@ export function Store({
       value={{
         rows,
         session,
+        flightSearchIntent,
         save,
         remove,
         refresh,
