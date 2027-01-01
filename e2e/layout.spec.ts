@@ -79,3 +79,81 @@ test('Navegação e seletor de aeroportos respeitam as áreas seguras e o teclad
   await expect(dialog).toHaveCount(0)
   await expect(page.getByRole('button', { name: /Origem Viracopos/ })).toBeVisible()
 })
+
+for (const [width, height, insets] of [
+  [320, 640, [48, 0, 21, 0]],
+  [390, 844, [59, 16, 34, 12]],
+  [844, 390, [0, 59, 21, 59]],
+] as const) {
+  test(`Barras e campos da PWA em ${width} × ${height}`, async ({ page }, info) => {
+    const [top, right, bottom, left] = insets
+    await page.setViewportSize({ width, height })
+    await page.goto('/')
+    await page.addStyleTag({
+      content: `:root {
+        --safe-top: ${top}px;
+        --safe-right: ${right}px;
+        --safe-bottom: ${bottom}px;
+        --safe-left: ${left}px;
+        --status-bar-gap: ${width < height ? 12 : 0}px;
+      }
+      ${width === 390 ? 'nav a { font-size: 13px; }' : ''}`,
+    })
+    await page.evaluate(() => document.fonts.ready)
+
+    const header = page.getByRole('banner')
+    await expect(header).toHaveCSS('position', 'sticky')
+    await expect(header).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+    expect((await header.boundingBox())!.width).toBe(width)
+    const profile = (await header.getByRole('link', { name: 'Configurações' }).boundingBox())!
+    expect(profile.y).toBeGreaterThanOrEqual(top + (width < height ? 12 : 0))
+    expect(profile.x + profile.width).toBeLessThan(width - right)
+
+    const nav = page.getByRole('navigation', { name: 'Navegação principal' })
+    const promotions = nav.getByRole('link', { name: 'Promoções' })
+    expect(
+      await promotions.evaluate((element) => {
+        const range = document.createRange()
+        range.selectNodeContents(element.querySelector('span')!)
+        return range.getClientRects().length
+      }),
+    ).toBe(1)
+    for (const link of await nav.getByRole('link').all()) {
+      const bounds = (await link.boundingBox())!
+      expect(bounds.width).toBeGreaterThanOrEqual(44)
+      expect(bounds.height).toBeGreaterThanOrEqual(44)
+      expect(bounds.x).toBeGreaterThanOrEqual(left + 8)
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(width - right - 8)
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(height - bottom)
+      const labelFits = await link.evaluate((element) => {
+        const range = document.createRange()
+        range.selectNodeContents(element.querySelector('span')!)
+        const bounds = element.getBoundingClientRect()
+        return [...range.getClientRects()].every(
+          ({ top, right, bottom, left }) =>
+            top >= bounds.top && right <= bounds.right && bottom <= bounds.bottom && left >= bounds.left,
+        )
+      })
+      expect(labelFits, await link.innerText()).toBe(true)
+    }
+
+    const origin = page.getByRole('button', { name: /^Origem/ })
+    const destination = page.getByRole('button', { name: /^Destino/ })
+    const swap = page.getByRole('button', { name: 'Inverter rota' })
+    const originBox = (await origin.boundingBox())!
+    const destinationBox = (await destination.boundingBox())!
+    const swapBox = (await swap.boundingBox())!
+    expect(swapBox.width).toBeGreaterThanOrEqual(44)
+    expect(originBox.x + originBox.width).toBeLessThan(swapBox.x)
+    expect(swapBox.x + swapBox.width).toBeLessThan(destinationBox.x)
+
+    if (width < height) await page.screenshot({ path: info.outputPath('pwa-inicio.png') })
+    await swap.click()
+    await expect(origin).toContainText('GIG')
+    await expect(destination).toContainText('GRU')
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    await expect.poll(async () => (await header.boundingBox())!.y).toBe(0)
+    await nav.getByRole('link', { name: 'Meu espaço' }).click()
+    await expect(page).toHaveURL(/\/familia$/)
+  })
+}

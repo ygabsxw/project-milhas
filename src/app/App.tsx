@@ -57,8 +57,8 @@ export function App() {
           <nav aria-label="Navegação principal">
             {nav.map(([to, name, Icon]) => (
               <NavLink key={to} end={to === '/'} to={to}>
-                <Icon />
-                {name}
+                <Icon aria-hidden="true" />
+                <span>{name}</span>
               </NavLink>
             ))}
           </nav>
