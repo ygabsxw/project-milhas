@@ -13,6 +13,7 @@ export function Modal({
   children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const { msg } = useApp()
   useEffect(() => {
     const d = ref.current!
     d.showModal()
@@ -35,6 +36,11 @@ export function Modal({
           </button>
         </div>
         {children}
+        {msg && (
+          <p role="status" className="dialog-msg">
+            {msg}
+          </p>
+        )}
       </div>
     </dialog>
   )

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { ArrowRight, LockKeyhole } from 'lucide-react'
 import {
@@ -15,9 +15,10 @@ import {
   signOut,
 } from '../lib/cloud'
 import type { Offer, RecordRow } from '../domain/model'
-import { App } from './App'
 import { Store, type Adapter, type Session } from './store'
 import { Field } from './ui'
+
+const App = lazy(() => import('./App').then(({ App }) => ({ default: App })))
 
 type AccessState =
   { screen: 'loading' | 'login' | 'invite' | 'error' } | { screen: 'app'; session: Session }
@@ -145,7 +146,9 @@ function ConnectedPrivate({ db }: { db: SupabaseClient }) {
           </p>
         )}
         <Store key={state.session.userId} adapter={adapter} session={state.session}>
-          <App />
+          <Suspense fallback={<p role="status">Carregando viagens…</p>}>
+            <App />
+          </Suspense>
         </Store>
       </>
     )
@@ -190,8 +193,12 @@ function ConnectedPrivate({ db }: { db: SupabaseClient }) {
   }
 
   return (
-    <main className="wrap page">
+    <main className="access-page">
       <section className="panel stack" aria-labelledby="private-title">
+        <div className="brand">
+          <img src="/icon.svg" width="34" height="34" alt="" />
+          avoa
+        </div>
         <LockKeyhole size={24} aria-hidden="true" />
         <h1 id="private-title">Acesso da família</h1>
         {state.screen === 'loading' && <p role="status">Verificando seu acesso…</p>}
@@ -261,8 +268,12 @@ export function Private() {
   return cloud ? (
     <ConnectedPrivate db={cloud} />
   ) : (
-    <main className="wrap page">
+    <main className="access-page">
       <section className="panel stack">
+        <div className="brand">
+          <img src="/icon.svg" width="34" height="34" alt="" />
+          avoa
+        </div>
         <LockKeyhole size={24} aria-hidden="true" />
         <h1>Acesso da família</h1>
         <p>A conexão com a área privada ainda precisa ser configurada.</p>

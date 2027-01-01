@@ -244,6 +244,7 @@ function readOffer(field: GetField, o: Offer, tiers: TierForm[]): Offer {
     min: whole(field('min'), 'Mínimo', 1),
     multiple: whole(field('multiple'), 'Múltiplo', 1),
     cap: whole(field('cap'), 'Teto do bônus'),
+    usedBonus: whole(field('usedBonus'), 'Bônus já usado'),
     ratioIn,
     ratioOut,
     creditAt: readDateTime(field('creditAt'), o.creditAt),
@@ -653,6 +654,7 @@ function OfferEditor({
             <ForNumeric label="Mínimo de pontos para participar" name="min" value={o.min} min={1} />
             <ForNumeric label="Múltiplo exigido" name="multiple" value={o.multiple} min={1} />
             <ForNumeric label="Teto de pontos bônus" name="cap" value={o.cap} />
+            <ForNumeric label="Bônus já usado do teto" name="usedBonus" value={o.usedBonus} />
             <Field label="Código ou cupom" name="code" defaultValue={o.code} maxLength={120} />
             <ForNumeric label="Pontos de origem na paridade" name="ratioIn" value={o.ratioIn} min={1} />
             <ForNumeric

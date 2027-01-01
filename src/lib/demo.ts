@@ -53,6 +53,7 @@ export function seed(): RecordRow[] {
     min: 10000,
     multiple: 1000,
     cap: 300000,
+    usedBonus: 0,
     ratioIn: 1,
     ratioOut: 1,
     requiresRegistration: true,

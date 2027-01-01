@@ -69,6 +69,7 @@ export function Price({ o }: { o: Offer }) {
       {o.unit === 'from' ? 'A partir de ' : ''}
       {o.points ? num(o.points) + ' pts' + (o.price ? ' + ' : '') : ''}
       {o.price != null && (!o.points || o.price > 0) ? money(o.price, o.currency) : ''}
+      {!!o.extras && o.price != null && ' + ' + money(o.extras, o.currency)}
       {!o.points && o.price == null ? 'Preço a confirmar' : ''}
       {o.feesIncluded === false && o.fees != null ? ' + ' + money(o.fees, o.currency) : ''}
     </>
@@ -79,6 +80,14 @@ export function unit(o: Offer) {
     o.adults != null && o.children != null && o.infants != null
       ? o.adults + o.children + o.infants
       : null
+  if (
+    o.unit === 'total' &&
+    (o.extras == null ||
+      o.feesIncluded == null ||
+      (!o.feesIncluded && o.fees == null) ||
+      o.price == null)
+  )
+    return 'Parcial' + (n ? ' para ' + n + (n === 1 ? ' pessoa' : ' pessoas') : '') + ' · a confirmar'
   return o.unit === 'total'
     ? n
       ? 'Total para ' + n + (n > 1 ? ' pessoas' : ' pessoa')
@@ -197,8 +206,8 @@ export function Home() {
                   <span>
                     <b>{t.data.name}</b>
                     <small>
-                      {t.data.origin} → {t.data.destination} · {shortDate(t.data.from)} a{' '}
-                      {shortDate(t.data.to)}
+                      {t.data.origin} → {t.data.destination} ·{' '}
+                      {dateRange({ depart: t.data.from, back: t.data.to })}
                     </small>
                   </span>
                   <ArrowRight />
@@ -212,6 +221,17 @@ export function Home() {
           </section>
           <section>
             <Section title="Prazos importantes" link="/milhas" text="Ver milhas" />
+            {!all.some((r) => r.data.category !== 'flight' && r.data.expiresAt) &&
+              !rows('wallet').some(
+                (w) => w.data.expires && w.data.expires >= isoDay() && w.data.points > 0,
+              ) && (
+                <p>
+                  Sem prazos próximos.{' '}
+                  <Link className="more" to="/familia/carteira">
+                    Adicionar vencimento
+                  </Link>
+                </p>
+              )}
             {all
               .filter((r) => r.data.category !== 'flight' && r.data.expiresAt)
               .sort((a, b) => a.data.expiresAt!.localeCompare(b.data.expiresAt!))
@@ -226,7 +246,9 @@ export function Home() {
                 </Link>
               ))}
             {rows('wallet')
-              .filter((r) => r.data.expires)
+              .filter((r) => r.data.expires && r.data.expires >= isoDay() && r.data.points > 0)
+              .sort((a, b) => a.data.expires!.localeCompare(b.data.expires!))
+              .slice(0, 3)
               .map((r) => (
                 <Link className="line" key={r.id} to="/familia/carteira">
                   <UsersRound />

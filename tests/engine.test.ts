@@ -209,3 +209,22 @@ describe('cálculos por titular e produto', () => {
       expect(safeLink(url)).toBeUndefined()
   })
 })
+
+import { separateLegs } from '../src/domain/engine'
+it('exige consentimento e não compromete o mesmo saldo em duas reservas', () => {
+  const out = { ...quote, back: undefined }
+  const back = { ...out, origin: quote.destination, destination: quote.origin, depart: s.back }
+  const w = { program: 'P', points: 480000, valuation: 2000 }
+  expect(separateLegs(out, back, s, [w], emptyProfile, false)).toBeUndefined()
+  expect(separateLegs(out, back, s, [{ ...w, points: 300000 }], emptyProfile, true)).toBeUndefined()
+  expect(separateLegs(out, back, s, [w], emptyProfile, true)).toEqual({
+    cash: 160000,
+    equivalent: 1120000,
+  })
+})
+it('deixa o cálculo em aberto em caso de estouro numérico', () => {
+  expect(perThousand(Number.MAX_SAFE_INTEGER, 1)).toBeUndefined()
+  expect(
+    simulate({ ...transfer, ratioOut: Number.MAX_SAFE_INTEGER }, emptyProfile, 50000).total,
+  ).toBeUndefined()
+})

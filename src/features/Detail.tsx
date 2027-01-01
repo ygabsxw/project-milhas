@@ -42,8 +42,8 @@ function Simulator({ r }: { r: Row<'offer'> }) {
   const { profile, rows, track, tracking, flash } = useApp()
   const o = r.data,
     t = tracking(r.id)
-  const [amount, setAmount] = useState(String(o.points ?? 50000))
-  const [used, setUsed] = useState('0')
+  const [amount, setAmount] = useState(String(o.points ?? (o.category === 'transfer' ? 50000 : '')))
+  const [used, setUsed] = useState(String(o.usedBonus ?? ''))
   const [partner, setPartner] = useState(o.partner ?? '')
   const [cost, setCost] = useState(totalBrl(o) != null ? String(totalBrl(o)! / 100) : '')
   const [other, setOther] = useState(''),
@@ -59,7 +59,10 @@ function Simulator({ r }: { r: Row<'offer'> }) {
   const total = acquisition ? calc.total : n
   const baseCost = cents(cost),
     multiplier = club ? integer(months) : 1
-  const paid = baseCost != null && multiplier ? baseCost * multiplier : undefined
+  const paid =
+    baseCost != null && multiplier && Number.isSafeInteger(baseCost * multiplier)
+      ? baseCost * multiplier
+      : undefined
   const alternative = cents(other)
   const avail = inventory(
     rows('wallet').map((x) => x.data),
@@ -84,7 +87,7 @@ function Simulator({ r }: { r: Row<'offer'> }) {
       active(x.data),
   )
   return (
-    <section className="stack panel simulator">
+    <section id="simular" className="stack panel simulator">
       <h2>
         {transfer
           ? 'Simular transferência'
@@ -130,11 +133,12 @@ function Simulator({ r }: { r: Row<'offer'> }) {
             if (!transfer) setCost('')
           }}
         />
-        {transfer && o.cap != null && (
+        {acquisition && o.cap != null && (
           <Field
             label="Bônus já usado do teto"
             type="number"
             value={used}
+            placeholder="Informe zero se ainda não usou"
             onChange={(e) => setUsed(e.target.value)}
           />
         )}
@@ -199,7 +203,9 @@ function Simulator({ r }: { r: Row<'offer'> }) {
       <div className="estimate" aria-live="polite">
         <small>
           {transfer
-            ? 'Previsão após crédito'
+            ? calc.reasons.length
+              ? 'Cenário condicional após crédito'
+              : 'Previsão após crédito'
             : shopping
               ? 'Custo de mil pontos extras'
               : redemption
@@ -450,9 +456,18 @@ export function Detail() {
       <div className="detail">
         <section className="stack">
           <div className="hint">
-            {categories[o.category]} · {kinds[o.kind]} · {freshness[o.freshness]}
+            {categories[o.category]} · {kinds[o.kind]}
+            {o.freshness !== 'announced' && ' · ' + freshness[o.freshness]}
           </div>
           <h1>{o.title}</h1>
+          {!flight && (
+            <button
+              className="more jump"
+              onClick={() => document.getElementById('simular')?.scrollIntoView()}
+            >
+              Simular benefício ↓
+            </button>
+          )}
           {flight && (
             <div>
               <h2>

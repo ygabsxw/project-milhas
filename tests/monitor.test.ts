@@ -194,6 +194,22 @@ describe('Correspondência dos alertas', () => {
     ).toBe(false)
   })
 
+  it('aplica a paridade e o arredondamento antes de conferir o percentual efetivo', () => {
+    const promo: Offer = {
+      ...offer,
+      category: 'transfer',
+      points: 10,
+      ratioIn: 3,
+      ratioOut: 1,
+      requiresRegistration: false,
+      bonusBps: 5000,
+      cap: 5,
+      usedBonus: 0,
+    }
+    expect(matchesAlert({ ...rule, minBonusBps: 5000 }, promo, { now })).toBe(false)
+    expect(matchesAlert({ ...rule, minBonusBps: 3333 }, promo, { now })).toBe(true)
+  })
+
   it('usa bônus base quando aplicável e limita os pontos comprados ao teto de bônus', () => {
     const promo: Offer = {
       ...offer,
@@ -204,8 +220,13 @@ describe('Correspondência dos alertas', () => {
       requiresRegistration: false,
       tiers: [{ club: 'Smiles', bonusBps: 10000 }],
       cap: 20000,
+      usedBonus: 0,
     }
     expect(matchesAlert({ ...rule, minBonusBps: 4000 }, promo, { now })).toBe(true)
+    expect(matchesAlert({ ...rule, minBonusBps: 4000 }, promo, { now, usedBonus: 1000 })).toBe(false)
+    expect(
+      matchesAlert({ ...rule, minBonusBps: 4000 }, { ...promo, usedBonus: undefined }, { now }),
+    ).toBe(false)
     expect(matchesAlert({ ...rule, minBonusBps: 4001 }, promo, { now })).toBe(false)
     expect(
       matchesAlert({ ...rule, minBonusBps: 4000 }, { ...promo, bonusBps: undefined }, { now }),

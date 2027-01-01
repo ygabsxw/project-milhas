@@ -1,3 +1,4 @@
+import { Comparison, Separate, comparable } from './Comparison'
 import { Online } from './Online'
 import { Link, useLocation } from 'react-router-dom'
 import { useState } from 'react'
@@ -39,7 +40,7 @@ export function Results() {
         (tab === 'Comparar' || (tab === 'Milhas') === !!o.points) &&
         (!f.airline || norm(o.airline).includes(norm(f.airline))) &&
         (!f.region || norm(o.region).includes(norm(f.region))) &&
-        (!f.program || norm(o.program).includes(norm(f.program))) &&
+        (!f.program || norm(o.program) === norm(f.program)) &&
         (!f.stops || (o.stops ?? Infinity) <= +f.stops) &&
         (!f.bags || (o.bags ?? -1) >= +f.bags) &&
         (!f.duration || (o.duration ?? Infinity) <= +f.duration) &&
@@ -123,7 +124,14 @@ export function Results() {
               />
             ))}
             <button className="btn">Filtrar</button>
-            <button type="reset" className="more" onClick={() => filter({})}>
+            <button
+              type="reset"
+              className="more"
+              onClick={() => {
+                filter({})
+                order('equivalent')
+              }}
+            >
               Limpar filtros
             </button>
           </form>
@@ -155,6 +163,7 @@ export function Results() {
             {options.length} cotações registradas · {passengers(s)} viajante
             {passengers(s) === 1 ? '' : 's'} · {dateRange(s)}
           </p>
+          {!explore && tab === 'Comparar' && options.length >= 2 && <Comparison options={options} />}
           {!options.length && (
             <Empty>
               Sem cotações registradas para essa busca. Consulte uma fonte ou ajuste as datas.
@@ -170,9 +179,10 @@ export function Results() {
                   <b>
                     {o.airline || o.source} {o.program && ' · ' + o.program}
                   </b>
-                  {!i && !plan.reasons.length && options.length > 1 && sort === 'equivalent' && (
-                    <span className="ok">Menor custo equivalente</span>
-                  )}
+                  {!i &&
+                    options.length > 1 &&
+                    options.slice(1).every((c) => comparable(options[0], c)) &&
+                    sort === 'equivalent' && <span className="ok">Menor custo equivalente</span>}
                   <Save id={r.id} />
                 </div>
                 <div className="schedule">
@@ -238,6 +248,7 @@ export function Results() {
               Copiar busca
             </button>
           </div>
+          {!explore && tab === 'Comparar' && <Separate s={s} />}
           {!demo && <Online s={s} />}
           <details className="panel" open={tab === 'Milhas' || !options.length}>
             <summary>Pesquisar nos sites oficiais</summary>

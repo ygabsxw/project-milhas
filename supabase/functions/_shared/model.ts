@@ -21,7 +21,7 @@ export type Offer = {
   price?: number; fees?: number; feesIncluded?: boolean; extras?: number; points?: number;
   fx?: {rateMicros:number;at:string;source:string};
   program?: string; partner?: string; bonusBps?: number; tiers?: Tier[];
-  requiresRegistration?: boolean; excluded?: string[]; min?: number; multiple?: number; cap?: number;
+  requiresRegistration?: boolean; excluded?: string[]; min?: number; multiple?: number; cap?: number; usedBonus?: number;
   ratioIn?: number; ratioOut?: number; creditAt?: string; validMonths?: number;
   code?: string; review?: boolean;
 }

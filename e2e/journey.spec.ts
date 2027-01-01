@@ -5,6 +5,8 @@ test('Buscar, comparar, salvar, filtrar e recuperar após recarregar', async ({ 
   await page.getByRole('button', { name: 'Buscar', exact: true }).click()
   await expect(page.getByText('Menor custo equivalente')).toBeVisible()
   await expect(page.getByText(/Equivale a R.\s*844/)).toBeVisible()
+  await page.getByText('Comparar lado a lado').click()
+  await expect(page.getByText(/opção A custa R.\s*124 a menos/)).toBeVisible()
   await page.getByRole('button', { name: 'Milhas', exact: true }).click()
   await expect(page.getByText('Ver detalhes')).toHaveCount(1)
   await page.getByLabel('Salvar oferta').click()

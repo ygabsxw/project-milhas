@@ -4,10 +4,9 @@ import '@fontsource-variable/dm-sans/index.css'
 import '@fontsource-variable/manrope/index.css'
 import './style.css'
 import { demo, Store } from './app/store'
-import { App } from './app/App'
 const root = createRoot(document.getElementById('root')!)
 if (import.meta.env.DEV && demo) {
-  import('./lib/local').then(({ local }) =>
+  Promise.all([import('./lib/local'), import('./app/App')]).then(([{ local }, { App }]) =>
     root.render(
       <BrowserRouter>
         <Store

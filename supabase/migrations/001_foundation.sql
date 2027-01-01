@@ -323,7 +323,7 @@ begin
   end if;
   if new.kind in ('wallet', 'offer', 'pick', 'trip', 'tracking', 'search') then
     foreach item in array array['price','fees','points','extras','valuation','cost','seats','bonusBps','ratioIn','ratioOut','min','multiple','cap','duration','stops','bags','adults','children','infants','validMonths']
-      || array['budget','passengers','expected','flex']
+      || array['budget','passengers','expected','flex','usedBonus']
     loop
       if not milhas_private.valid_counter(new.data -> item) then
         raise exception 'O valor de % deve ser um inteiro não negativo.', item using errcode = '22023';
@@ -342,6 +342,9 @@ begin
     or length(btrim(new.data ->> 'title')) not between 1 and 240
   ) then
     raise exception 'Informe um título de até 240 caracteres.' using errcode = '22023';
+  end if;
+  if new.kind = 'pick' and not milhas_private.fields_have_type(new.data, array['details','offerId','program'], 'string') then
+    raise exception 'Confira o resumo da alternativa.' using errcode = '22023';
   end if;
   if new.kind = 'offer' then
     if jsonb_typeof(new.data -> 'source') is distinct from 'string'

@@ -108,6 +108,34 @@ function FlightRow({
           </button>
         )}
         <External url={flight.url}>Ver no Google Voos</External>
+        {flight.complete &&
+          flight.origin &&
+          flight.destination &&
+          flight.depart &&
+          flight.cabin &&
+          flight.adults != null &&
+          flight.children != null &&
+          flight.infants != null && (
+            <Link
+              className="more"
+              to={
+                '/nova' +
+                encodeSearch({
+                  origins: [flight.origin],
+                  destinations: [flight.destination],
+                  depart: flight.depart,
+                  back: flight.back,
+                  adults: flight.adults,
+                  children: flight.children,
+                  infants: flight.infants,
+                  cabin: flight.cabin,
+                  flex: 0,
+                })
+              }
+            >
+              Registrar valores confirmados
+            </Link>
+          )}
       </div>
     </article>
   )

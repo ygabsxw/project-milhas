@@ -50,24 +50,29 @@ As carteiras, os perfis, as ofertas e os alertas são privados ao titular. A lis
 7. Definir aeroportos, moeda, timezone, bancos/programas e regras de cada familiar. Cadastrar saldos manualmente no site. Não registrar informações sensíveis no Git.
 8. Conferir health, quotas e erros antes de ativar agendamentos de produção. Desabilitar fontes em falha persistente, manter fallback. Registrar passos realizados e dependências que ainda exigem ação do usuário.
 
-## Variáveis de configuração sugeridas
+### Publicação e recuperação
 
-Somente as variáveis públicas do cliente Supabase e configuração não sensível usam prefixo VITE_. Os nomes podem ser adaptados às versões/serviços reais. Não preencher .env.example com valores reais.
+Em uma instalação autorizada, revise o destino vinculado na CLI e o backup antes de aplicar as quatro migrações de `supabase/migrations` em ordem. A partir da raiz, use `supabase db push` no projeto correto. Configure os segredos nas Edge Functions. Publique cada função necessária com `supabase functions deploy NOME`, substituindo NOME por `search`, `monitor`, `ingest-email` ou `telegram-webhook`. Preserve o arquivo [config.toml](../supabase/config.toml). A opção `verify_jwt = false` delega a validação ao código de cada função. As rotas da aplicação validam sessão e associação, e as rotas de automação exigem assinatura ou segredo. Confirme a rejeição de requisições não autorizadas antes de habilitar agendamentos.
 
-| Local | Nome de exemplo | Finalidade |
+No Cloudflare Pages, defina apenas as três variáveis VITE indicadas abaixo. Use `npm run build` e publique `dist` na raiz. O projeto usa o [roteamento de SPA do Pages](https://developers.cloudflare.com/pages/configuration/serving-pages/) sem 404.html na raiz e os cabeçalhos de [public/_headers](../public/_headers). A política de conexão pressupõe o domínio padrão do Supabase. Confira os [limites e preços](https://developers.cloudflare.com/pages/functions/pricing/) antes da ativação. Teste a abertura direta de /familia, login, convite, revogação e saída em duas contas. A PWA guarda apenas arquivos públicos e a tela inicial. Os dados familiares exigem conexão.
+
+Em caso de falha, pause os gatilhos, o cron e as fontes afetadas. Desative consultas externas com `SERPAPI_MONTHLY_CAP=0`. Recupere a última versão compatível do site e das funções, feche as abas antigas e valide o acesso. Preserve os dados e corrija o schema por nova migração após revisar o impacto.
+
+## Variáveis de configuração
+
+Use [.env.example](../.env.example) como referência. Para desenvolvimento privado, coloque apenas as três variáveis do cliente em .env.local. Guarde os segredos no ambiente de cada serviço. As instruções de [busca](04_FONTES_E_APIS.md) e [monitoramento](05_MONITORAMENTO.md) mostram formatos, filtros, agendamento e testes.
+
+| Local | Nome | Finalidade |
 | --- | --- | --- |
-| Cliente | VITE_SUPABASE_URL | Endpoint público do projeto |
-| Cliente | VITE_SUPABASE_PUBLISHABLE_KEY | Chave pública limitada por RLS |
-| Cliente | VITE_APP_MODE | production/development/demo, sem misturar fixtures |
-| Servidor | SUPABASE_SERVICE_ROLE_KEY | Operações privilegiadas, nunca frontend |
-| Servidor | SERPAPI_KEY | Consulta de preços quando configurada |
-| Servidor | SERPAPI_MONTHLY_CAP | Cota real verificada, limite conservador |
-| Servidor | EMAIL_INGEST_SECRET | Autenticidade da ingestão |
-| Apps Script | INGEST_URL, INGEST_SECRET | Endpoint e segredo em propriedades do script |
-| Servidor | TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET | Envio/vínculo/callback |
-| Servidor | OPTIONAL_AWARD_PROVIDER_ENABLED | false por padrão |
-| Servidor | OPTIONAL_AWARD_PROVIDER_KEY | Somente se autorizado |
-| Servidor | ALLOWED_ORIGINS | Origens web autorizadas |
+| Cliente | VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY | URL da instância e chave pública sujeita a RLS |
+| Cliente | VITE_APP_MODE | production para uso privado. A demonstração exige Vite em desenvolvimento sem URL e sem o modo production |
+| Edge Functions | SUPABASE_URL, SUPABASE_PUBLISHABLE_KEYS, SUPABASE_SECRET_KEYS | Variáveis da plataforma. Usa as chaves default ou as legadas SUPABASE_ANON_KEY e SUPABASE_SERVICE_ROLE_KEY |
+| Servidor | ALLOWED_ORIGINS | Origens exatas do site separadas por vírgulas, sem barra final |
+| Servidor | SERPAPI_KEY, SERPAPI_MONTHLY_CAP, SERPAPI_BILLING_ANCHOR | Chave, limite conservador e âncora UTC do ciclo |
+| Servidor | SERPAPI_CURSOR_SECRET, SERPAPI_CACHE_SECONDS | Assinatura dos retornos e retenção autorizada, inicialmente zero |
+| Servidor | MAIL_CHANNELS, MONITOR_FEEDS, MONITOR_CRON_SECRET | Canais de entrada, feeds aprovados e segredo do agendamento |
+| Apps Script | INGEST_URL, INGEST_CHANNEL, INGEST_SECRET, INGEST_SENDERS, INPUT_LABEL | Propriedades do script, última opcional |
+| Servidor | TELEGRAM_BOT_USERNAME, TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET | Vínculo e entrega após consentimento |
 
 Evitar registrar tokens em URLs/logs. Preferir secrets store. Versionar migrations, código e configurações de exemplo. Chaves, .env locais, caixa de e-mails, seeds de produção e dumps com dados ficam em .gitignore. Revogar credencial em caso de exposição, nunca apenas apagá-la do arquivo.
 

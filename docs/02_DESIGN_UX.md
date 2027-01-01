@@ -57,3 +57,18 @@ Visível apenas ao administrador. Exibir estado das fontes, último sucesso, err
 ## Revisão de qualidade
 
 Implemente primeiro fluxos reais, mas avalie a interface em tamanhos de referência como 390×844, 768×1024 e 1440×900. Verifique busca completa, filtros sem overflow, leitura de preços, navegação, retorno de detalhe, alerta, simulador, estados vazios, modo demo e erros. Ajuste o design após visualizar o resultado, com foco em clareza, composição e consistência. Use imagens apenas quando contribuírem para a experiência.
+
+## Identidade implementada
+
+Avoa usa um símbolo de asa em SVG, tipografia Manrope e DM Sans hospedada localmente e cinco destinos na navegação. No celular, a barra inferior mantém a busca e a família acessíveis. O comparador abre sob demanda e separa o dinheiro desembolsado do custo equivalente. Diferenças são calculadas apenas para ofertas compatíveis. O catálogo de sugestões de aeroportos em `src/domain/airports.ts` foi elaborado manualmente e aceita outros códigos IATA digitados.
+
+### Imagens de demonstração e abertura
+
+Imagens ilustrativas originais geradas com a ferramenta integrada ImageGen, convertidas para WebP. A imagem de abertura também aparece no acesso privado. As imagens de destino não comprovam disponibilidade. Os prompts abaixo correspondem aos arquivos finais em `public/`.
+
+- [hero.webp](../public/hero.webp) — A panoramic ultrawide 3.5:1 landscape cinematic travel photograph out of an airplane window (no visible window, no frame), beautiful white metallic airplane wing coming in from the right EDGE at middle height sweeping leftward towards center-right ending in an upturned vivid coral orange winglet at 65 percent width. Wing occupies ONLY the right third of the picture, above fluffy peach lit clouds over cobalt blue mountains and hazy pale ocean. The left two thirds are very pale blue sky and light dreamy hazy atmosphere for dark type to be added later. Gorgeous crisp blue sky gradient to pale gold at horizon. Morning light, soft editorial film color grading. No sun, no people, no writing, no logos. Clear air. Keep the wing in the middle horizontal band.
+- [rio.webp](../public/rio.webp) — Rio de Janeiro, Brazil. Iconic Sugarloaf mountain in center seen across a stunning turquoise bay filled with small sailing boats, lush green forest framing, sunny clear afternoon, light mist over distant hills.
+- [lisboa.webp](../public/lisboa.webp) — Lisbon Portugal Alfama in golden sunlight, mustard yellow classic Lisbon tram in the middle of a sloping street lined with sunny quaint Portuguese tiled houses and with view to red roofs and distant blue river.
+- [buenos.webp](../public/buenos.webp) — Buenos Aires Argentina, elegant historic cream color European ornate architecture of Buenos Aires and the iconic tall white obelisk rising in the middle, bright sunny warm daylight, trees in foreground.
+
+As três instruções de destino terminam com “Premium glossy travel magazine photography, cinematic wide 2:1 landscape, rich lifelike saturated colors, blue sky, no text or graphics or collage.”

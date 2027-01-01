@@ -70,7 +70,8 @@ function effectivePurchasePoints(offer: Offer, context: AlertMatchContext): bigi
   const bonus = (base * BigInt(bps)) / 10_000n
   if (cap === undefined) return base + bonus
   if (!Number.isSafeInteger(cap) || cap < 0) return
-  const used = context.usedBonus ?? 0
+  const used = context.usedBonus ?? offer.usedBonus
+  if (used == null) return
   if (!Number.isSafeInteger(used) || used < 0) return
   const remaining = BigInt(Math.max(0, cap - used))
   return base + (bonus > remaining ? remaining : bonus)
@@ -111,7 +112,27 @@ export function matchesAlert(rule: AlertRule, offer: Offer, context: AlertMatchC
     !rule.program || offer.unit !== 'total' || !Number.isSafeInteger(offer.points) ||
     offer.points! < 0 || offer.points! > rule.maxPoints
   )) return false
-  if (rule.minBonusBps !== undefined && !((applicableBonus(offer, context) ?? -1) >= rule.minBonusBps)) return false
+  if (rule.minBonusBps != null) {
+    const rate = applicableBonus(offer, context)
+    if (rate == null || !Number.isSafeInteger(rule.minBonusBps) || rate < rule.minBonusBps) return false
+    if (offer.cap != null) {
+      const consumed = context.usedBonus ?? offer.usedBonus
+      if (consumed == null || !Number.isSafeInteger(consumed) || consumed < 0) return false
+      const input = offer.points ?? offer.min
+      if (!input || !Number.isSafeInteger(input) || !Number.isSafeInteger(offer.cap)) return false
+      if (input < (offer.min ?? 1) || input % (offer.multiple ?? 1) !== 0) return false
+      let base = BigInt(input)
+      if (offer.category === 'transfer') {
+        const { ratioIn, ratioOut } = offer
+        if (!ratioIn || !ratioOut || ![ratioIn, ratioOut].every(Number.isSafeInteger)) return false
+        base = base * BigInt(ratioOut) / BigInt(ratioIn)
+      }
+      const remaining = BigInt(Math.max(0, offer.cap - consumed))
+      const earned = base * BigInt(rate) / 10_000n
+      const bonus = earned > remaining ? remaining : earned
+      if (base <= 0n || bonus * 10_000n < base * BigInt(rule.minBonusBps)) return false
+    }
+  }
   if (rule.maxPerThousand !== undefined) {
     const total = totalBrl(offer)
     const points = offer.category === 'purchase' ? effectivePurchasePoints(offer, context) : undefined

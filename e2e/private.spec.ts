@@ -3,7 +3,8 @@ test('A instalação privada fica fechada sem credenciais e preserva apenas o sh
   page,
   context,
 }) => {
-  page.on('requestfailed', (req) => console.log(req.url(), req.failure()?.errorText))
+  const failures: string[] = []
+  page.on('requestfailed', (req) => failures.push(req.url()))
   page.on('pageerror', (error) => console.log(error.message))
   await page.goto('/familia')
   await expect(page.getByText(/conexão com a área privada/)).toBeVisible()
@@ -20,10 +21,23 @@ test('A instalação privada fica fechada sem credenciais e preserva apenas o sh
   })
   expect(names).toContain('/manifest.webmanifest')
   expect(
-    names.every((p) => /^\/(assets\/[^/]+|icon.svg|manifest.webmanifest|192.png|512.png)?$/.test(p)),
+    names.every((p) =>
+      /^\/(assets\/[^/]+|hero\.webp|icon\.svg|manifest.webmanifest|192.png|512.png)?$/.test(p),
+    ),
   ).toBe(true)
+  expect(names).toContain('/hero.webp')
   await context.setOffline(true)
   await page.goto('/promocoes')
   await expect(page.getByText(/conexão com a área privada/)).toBeVisible()
   await expect(page.getByText('Rio de Janeiro')).toHaveCount(0)
+  await page.evaluate(
+    () =>
+      new Promise((resolve, reject) => {
+        const hero = new Image()
+        hero.onload = () => resolve(true)
+        hero.onerror = reject
+        hero.src = '/hero.webp'
+      }),
+  )
+  expect(failures).toEqual([])
 })

@@ -1,3 +1,4 @@
+import { storedKey } from '../_shared/keys.ts'
 import { createClient } from '@supabase/supabase-js'
 import { flightProviderConfig } from './budget.ts'
 import {
@@ -13,16 +14,6 @@ import { serpApiProvider } from './serpapi.ts'
 const maxBodySize = 24 * 1024
 const clientOptions = {
   auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
-}
-
-function storedKey(dictionary: string, legacy: string) {
-  try {
-    const key = JSON.parse(Deno.env.get(dictionary) ?? '{}').default
-    if (typeof key === 'string' && key) return key
-  } catch {
-    /* A CLI local pode disponibilizar apenas as chaves legadas. */
-  }
-  return Deno.env.get(legacy)
 }
 
 async function readJson(request: Request): Promise<unknown> {

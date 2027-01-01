@@ -27,6 +27,7 @@ type State = {
   profile: Data['profile']
   refresh: () => Promise<void>
   versions: Adapter['versions']
+  msg: string
   flash: (text: string) => void
 }
 const Context = createContext<State | null>(null)
@@ -127,8 +128,9 @@ export function Store({
         refresh,
         track,
         tracking: (id) => trackingRow(id)?.data,
-        profile: rows('profile')[0]?.data ?? emptyProfile,
+        profile: { ...emptyProfile, ...rows('profile')[0]?.data },
         versions: adapter.versions,
+        msg,
         flash,
       }}
     >

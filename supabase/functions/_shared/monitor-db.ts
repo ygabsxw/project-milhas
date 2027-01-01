@@ -1,3 +1,4 @@
+import { storedKey } from './keys.ts'
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.121.0'
 import { canonicalUrl, parseCandidate, type ImportCandidate, type SourcePolicy } from './monitor-import.ts'
 import { sha256 } from './monitor-security.ts'
@@ -17,7 +18,7 @@ export function dbRows<T>(result: { data: T[] | null; error: unknown }): T[] {
 
 export function adminDb(): AdminDb {
   const url = Deno.env.get('SUPABASE_URL')
-  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  const key = storedKey('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY')
   if (!url || !key) throw new Error('not_configured')
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
 }

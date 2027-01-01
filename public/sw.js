@@ -1,7 +1,7 @@
 // Apenas arquivos públicos conhecidos no build. Nunca armazena sessão, rotas ou dados da API.
 const assets = [/* build-assets */]
-const shell = ['/', '/icon.svg', '/manifest.webmanifest','/192.png','/512.png',...assets]
-const version = 'avoa-' + assets.join('|')
+const shell = ['/', '/icon.svg', '/hero.webp', '/manifest.webmanifest','/192.png','/512.png',...assets]
+const version = 'avoa-' + shell.join('|')
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(version).then(cache=>cache.addAll(shell)))
 })

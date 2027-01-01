@@ -4,11 +4,37 @@ Plataforma pessoal e familiar para encontrar passagens aéreas em reais e pontos
 
 O foco inicial é o mercado brasileiro, com voos nacionais e internacionais, alertas personalizáveis e infraestrutura gratuita. A busca em milhas depende da cobertura e das condições dos provedores disponíveis. O projeto não comercializa ou emite passagens.
 
-> Estado atual: planejamento de desenvolvimento. As funcionalidades e integrações descritas nesta documentação ainda precisam ser implementadas e validadas.
+## Experimentar a Avoa
 
-## Desenvolvimento com Codex
+A aplicação funciona localmente com um perfil de demonstração. A instalação privada para a família exige Supabase e Google OAuth. Consulte o [estado das integrações](docs/STATUS.md) e o [guia de implantação](docs/08_OPERACAO.md) antes de usar dados reais.
 
-Abra este repositório no Codex e solicite a execução de [PROMPT_CODEX.md](PROMPT_CODEX.md). O agente deve seguir [AGENTS.md](AGENTS.md), ler a documentação relevante, registrar o progresso no repositório e executar as fases de implementação na ordem de dependências, respeitando o orçamento zero.
+Use Node.js e npm (testados com Node 26.15 e npm 11). Na raiz do projeto, sem criar arquivo de ambiente, execute
+
+```sh
+npm ci
+npm run dev -- --host 127.0.0.1
+```
+
+Abra [a demonstração](http://127.0.0.1:5173/) e confirme a etiqueta **Demonstração**. Os exemplos são fictícios e as alterações ficam no armazenamento do navegador. Use apenas dados de teste. Para reiniciar, abra o avatar e escolha **Restaurar demonstração**.
+
+1. Clique em **Buscar** com a rota sugerida. Abra **Comparar lado a lado** para conferir desembolso, pontos e custo equivalente.
+2. Em **Milhas**, abra a transferência da Livelo para a Smiles. Simule o bônus com e sem cadastro, crie um alerta e vincule a campanha a uma viagem.
+3. Em **Família**, altere o valor do milheiro na carteira e refaça a comparação. Na viagem, registre uma decisão e marque a reserva para pausar os alertas.
+
+## Verificar a aplicação
+
+| Comando | Cobertura |
+| --- | --- |
+| `npm run lint` e `npm run typecheck` | ESLint e TypeScript estrito |
+| `npm test` | Vitest, contratos sintéticos e PostgreSQL embarcado em PGlite |
+| `npm run check:edge` | Deno nas quatro Edge Functions. O primeiro uso pode baixar dependências |
+| `npm run e2e` | Jornadas e navegação em três tamanhos no Chrome instalado, sem configuração externa |
+| `npm run build` | Checagem de tipos e versão privada estática em `dist/` |
+| `npm run test:pwa` | Após o build sem variáveis de conexão, verifica o bloqueio de acesso e o cache offline no Chrome |
+
+O build de produção sem as chaves públicas fica na tela de acesso. Para configurar a instalação real, siga [Operação](docs/08_OPERACAO.md). O arquivo [.env.example](.env.example) separa variáveis públicas e segredos do servidor.
+
+## Documentação
 
 | Documento | Conteúdo |
 | --- | --- |
@@ -22,9 +48,9 @@ Abra este repositório no Codex e solicite a execução de [PROMPT_CODEX.md](PRO
 | [docs/06_MILHAS_E_COMPARACAO.md](docs/06_MILHAS_E_COMPARACAO.md) | Cálculos, ranking e estratégias de emissão |
 | [docs/07_ROADMAP.md](docs/07_ROADMAP.md) | Ordem de construção e critérios de conclusão |
 | [docs/08_OPERACAO.md](docs/08_OPERACAO.md) | Configuração, implantação e manutenção |
-| [docs/STATUS.md](docs/STATUS.md) | Progresso inicial e próximos passos |
+| [docs/STATUS.md](docs/STATUS.md) | Progresso, validações e próximos passos |
 
-## Stack de referência
+## Tecnologias
 
 React, TypeScript, Vite, Tailwind CSS, PWA, Supabase/PostgreSQL, Supabase Edge Functions, Supabase Cron, Cloudflare Pages, Gmail/Apps Script e Telegram Bot API. As integrações externas são substituíveis.
 

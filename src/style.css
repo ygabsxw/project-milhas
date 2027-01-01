@@ -1028,3 +1028,76 @@ details[open] > summary:after {
     grid-template-columns: 1fr;
   }
 }
+.compare-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin: 18px 0;
+}
+.compare-cols > div + div {
+  border-left: 1px solid var(--line);
+  padding-left: 18px;
+}
+.compare-cols .stack {
+  gap: 11px;
+}
+.compare > p {
+  background: #eef7f7;
+  padding: 13px;
+  border-radius: 10px;
+  color: #155451;
+  margin-bottom: 9px;
+}
+@media (max-width: 610px) {
+  .compare-cols {
+    gap: 9px;
+  }
+  .compare-cols > div + div {
+    padding-left: 9px;
+  }
+  .compare-cols strong {
+    font-size: 17px;
+  }
+}
+.dialog-msg {
+  position: sticky;
+  bottom: 0;
+  background: var(--ink);
+  color: white;
+  border-radius: 10px;
+  padding: 12px;
+  margin-top: 16px;
+}
+.access-page {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background:
+    linear-gradient(90deg, #fff5, transparent),
+    url('/hero.webp') 57% center/cover,
+    #daecf6;
+  padding: 24px;
+}
+.access-page > .panel {
+  width: min(430px, 100%);
+  padding: clamp(23px, 4vw, 42px);
+  position: relative;
+  box-shadow: 0 20px 45px #17345116;
+}
+.access-page > .panel > svg {
+  position: absolute;
+  top: 34px;
+  right: 30px;
+  color: var(--sub);
+}
+.access-page .brand {
+  margin-bottom: 16px;
+}
+.jump {
+  display: none;
+}
+@media (max-width: 880px) {
+  .jump {
+    display: flex;
+  }
+}
