@@ -66,6 +66,7 @@ create policy worker_edits_links on public.monitor_telegram_links
   to avoa_worker using (true) with check (true);
 create policy worker_edits_outbox on public.monitor_telegram_outbox
   to avoa_worker using (true) with check (true);
+${readFileSync(new URL('./monitor-policies.sql', import.meta.url), 'utf8')}
 `
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

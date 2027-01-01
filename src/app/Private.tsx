@@ -90,7 +90,7 @@ function ConnectedPrivate({ db }: { db: NonNullable<typeof cloud> }) {
         return
       }
       if (current === generation.current) setNotice('')
-      show({ screen: 'app', session: { ...access, members } })
+      show({ screen: 'app', session: { ...access, members, email: session.user.email } })
     } catch {
       if (current !== generation.current) return
       setState((previous) =>

@@ -89,6 +89,7 @@ export function Results() {
       ) : (
         <SearchBox key={query} initial={s} />
       )}
+      {!demo && <Online s={s} />}
       <div className="results">
         <details className="panel filters" open={window.innerWidth > 850}>
           <summary>
@@ -249,7 +250,6 @@ export function Results() {
             </button>
           </div>
           {!explore && tab === 'Comparar' && <Separate s={s} />}
-          {!demo && <Online s={s} />}
           <details className="panel" open={tab === 'Milhas' || !options.length}>
             <summary>Pesquisar nos sites oficiais</summary>
             <p>

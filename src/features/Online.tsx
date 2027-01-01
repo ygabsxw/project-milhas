@@ -35,7 +35,7 @@ const resultMessages: Record<FlightSearchResult['status'], string> = {
   rate_limited: 'Aguarde antes de fazer outra consulta.',
   unsupported: 'A fonte ainda não atende a essa consulta.',
   invalid_request: 'Confira os parâmetros da pesquisa.',
-  access_denied: 'Entre em uma conta com acesso ativo à família.',
+  access_denied: 'Entre na sua conta para consultar passagens.',
 }
 
 function FlightTimes({ leg, label }: { leg: FlightLeg; label: string }) {

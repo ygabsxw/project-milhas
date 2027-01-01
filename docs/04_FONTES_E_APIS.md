@@ -25,7 +25,7 @@ A revisão documental de 01/01/2027 confirmou parâmetros e formatos de [itiner�
 
 O calendário admite intervalo de até 200 dias, conforme o contrato. O fluxo de data flexível consulta uma janela em torno da ida com permanência baseada na volta informada. A exploração aceita datas exatas ou flexíveis. As regiões apoiam-se em identificadores do Google Knowledge Graph documentados pela SerpApi ou registrados no Wikidata. [América do Sul](https://www.wikidata.org/wiki/Q18) · [América do Norte](https://www.wikidata.org/wiki/Q49) · [Ásia](https://www.wikidata.org/wiki/Q48) · [África](https://www.wikidata.org/wiki/Q15)
 
-**Estado** — implementada, validada com fixtures sintéticas e sem consulta autenticada ao provedor. O limite Free de 250 buscas por mês e 50 por hora é referência anunciada. Erros e respostas em cache podem ser gratuitos no provedor. A aplicação provisiona toda tentativa conservadoramente, inclusive timeout, para manter o teto mesmo sem conciliação com o painel externo. [Planos e contabilização](https://serpapi.com/pricing) · [Termos](https://serpapi.com/legal)
+**Estado** — ativada em produção no Free. Itinerários de ida e Explorar destinos foram verificados ao vivo em 01/01/2027. Calendário e seleção da volta foram exercitados com fixtures sintéticas. O painel confirmou a franquia de 250 buscas por ciclo, e a Avoa limita o uso a 200. Erros e respostas em cache podem ser gratuitos no provedor. A aplicação contabiliza toda tentativa, inclusive timeout, para manter o teto. [Planos e contabilização](https://serpapi.com/pricing) · [Termos](https://serpapi.com/legal)
 
 ## Provedores de resgate em pontos e milhas
 

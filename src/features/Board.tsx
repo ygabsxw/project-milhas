@@ -152,6 +152,7 @@ export function Card({ r, compact = false }: { r: Row<'offer'>; compact?: boolea
 export function Home() {
   const { rows, profile } = useApp()
   const all = rows('offer').filter((r) => active(r.data) && r.data.freshness !== 'stale')
+  const review = rows('offer').some((r) => r.data.review)
   const trips = rows('trip').filter((r) => r.data.status === 'planned')
   const picks = all
     .filter(
@@ -191,9 +192,15 @@ export function Home() {
         ) : (
           <Empty>
             Sem ofertas com prazo confirmado para sua origem.{' '}
-            <Link className="more" to="/nova">
-              Adicionar uma oferta
-            </Link>
+            {review ? (
+              <Link className="more" to="/promocoes?tab=Revisar">
+                Ver anúncios a confirmar
+              </Link>
+            ) : (
+              <Link className="more" to="/buscar">
+                Buscar passagens
+              </Link>
+            )}
           </Empty>
         )}
         <div className="columns">
@@ -327,7 +334,9 @@ export function Board({ miles = false }: { miles?: boolean }) {
     <div className="wrap page stack">
       <div className="between">
         <h1>{miles ? 'Pontos e milhas' : 'Promoções'}</h1>
-        <Add to={miles ? '/nova?milhas=1' : '/nova'}>Adicionar</Add>
+        <Link className="btn outline" to="/buscar">
+          Buscar passagens
+        </Link>
       </div>
       <div className="tabs">
         {['Todas', 'Para mim', 'Salvas', 'Encerradas', 'Revisar'].map((t) => (
@@ -337,7 +346,7 @@ export function Board({ miles = false }: { miles?: boolean }) {
             key={t}
             onClick={() => update({ tab: t })}
           >
-            {t}
+            {t === 'Revisar' ? 'A confirmar' : t}
           </button>
         ))}
       </div>
@@ -381,7 +390,17 @@ export function Board({ miles = false }: { miles?: boolean }) {
         )}
       </div>
       {!list.length ? (
-        <Empty>Não há ofertas nesta seleção. Tente outros filtros ou adicione uma campanha.</Empty>
+        <Empty>
+          Não há ofertas nesta seleção.{' '}
+          {tab !== 'Revisar' &&
+          rows('offer').some(({ data }) => data.review && (!miles || data.category !== 'flight')) ? (
+            <Link className="more" to={(miles ? '/milhas' : '/promocoes') + '?tab=Revisar'}>
+              Ver anúncios a confirmar
+            </Link>
+          ) : (
+            'Tente outros filtros.'
+          )}
+        </Empty>
       ) : (
         <div className="cards">
           {list.map((r) =>
@@ -410,6 +429,7 @@ export function Board({ miles = false }: { miles?: boolean }) {
           )}
         </div>
       )}
+      <Add to={miles ? '/nova?milhas=1' : '/nova'}>Registrar manualmente</Add>
       {filters && (
         <Modal title="Filtrar ofertas" close={() => show(false)}>
           <form

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { ArrowRight, LogOut, UsersRound } from 'lucide-react'
+import { ArrowRight, LogOut, UserRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { demo, useApp } from '../app/store'
 import { Section } from '../app/ui'
@@ -34,7 +34,7 @@ export function Settings() {
           <div className="panel stack">
             <h2>{profile.name || session.displayName}</h2>
             <Link className="line" to="/familia/perfil">
-              <UsersRound />
+              <UserRound />
               <span>Meu perfil e preferências</span>
               <ArrowRight />
             </Link>

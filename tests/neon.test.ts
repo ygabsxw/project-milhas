@@ -2,6 +2,7 @@ import { PGlite } from '@electric-sql/pglite'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { neonDatabase } from '../integrations/neon/database'
 import { neonIdentitySql, neonWorkerSql, readNeonMigrations } from '../integrations/neon/migrate'
+import { importItem } from '../supabase/functions/_shared/monitor-db'
 
 const postgres = new PGlite()
 const adminId = 'e1ec7419-ff1e-4dd2-93e9-92545f7c1180'
@@ -105,6 +106,20 @@ it('executa o fluxo SQL de automação com permissões restritas e valores param
   expect(result).toMatchObject({ data: [{ name: literal }], count: 1, error: null })
   expect((await db.rpc('monitor_housekeeping')).error).toBeNull()
   expect((await db.rpc('monitor_claim_matches')).data).toEqual([])
+  const item = {
+    externalId: 'feed-item',
+    url: 'https://example.com/ofertas/milhas',
+    title: 'Transferência com 50% de bônus',
+    evidence: '50% de bônus',
+    receivedAt: new Date().toISOString(),
+  }
+  const policy = { name: 'Fonte teste', kind: 'editorial' as const, hosts: ['example.com'] }
+  expect(await importItem(db, adminId, 'feed:test', item, policy)).toBe('review')
+  expect(await importItem(db, adminId, 'feed:test', item, policy)).toBe('duplicate')
+  expect(await db.from('records').select('id').eq('kind', 'offer')).toMatchObject({
+    data: [expect.objectContaining({ id: expect.any(String) })],
+    error: null,
+  })
   expect((await db.rpc('create_invite', { invited_email: 'maliciosa@example.com' })).error).toBeTruthy()
   await expect(
     postgres.transaction(async (tx) => {

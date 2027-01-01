@@ -2,7 +2,7 @@
 
 Atualização: 01/01/2027.
 
-**Estado:** versão local executável na branch dev/milhas a partir de 623489b. A instalação remota no Neon Free está em ativação. Veja o estado operacional ao final.
+**Estado:** Avoa em produção no Cloudflare, com Neon Free, busca em reais e coleta de dois feeds editoriais. Veja o estado operacional ao final.
 
 | Fase | Estado |
 | --- | --- |
@@ -10,8 +10,8 @@ Atualização: 01/01/2027.
 | 1 — Fundação e design | App e layout central revisados no Chrome. OAuth, convites e RLS em 001_foundation.sql, Private.tsx e cloud.ts. Node 26.15, npm 11, Vite, TS estrito, React e Tailwind. PGlite para testes SQL sem Docker |
 | 2 — Promoções | Mural, favoritos, filtros e expiração integrados. Cadastro, correção e histórico verificados no Chrome |
 | 3 — Pontos/milhas | Categorias, faixas e simuladores em OfferForm e Detail. Teste histórico Smiles com fixture |
-| 4 — Monitoramento | Gmail/Apps Script, feeds, cron, lembretes e Telegram configuráveis. Fila 003, escopo e pausa 004. Sem coleta nem envio real |
-| 5 — Busca em reais | Busca local, SerpApi sob demanda, calendário, explorar e quotas em 002 e functions/search. Testes de contrato, sem chave |
+| 4 — Monitoramento | Dois feeds editoriais e cron em produção. Gmail/Apps Script e Telegram disponíveis para configuração opcional. Fila 003, escopo e pausa 004 |
+| 5 — Busca em reais | Itinerários e exploração verificados no SerpApi Free. Calendário e seleção da volta cobertos por testes de contrato. Quotas em 002 e functions/search |
 | 6 — Busca em milhas | Pesquisa externa e comparação local. Sem API de resgate autorizada |
 | 7 — Carteiras | Lotes, vencimento, avaliação e créditos esperados em Family.tsx |
 | 8 — Viagens e estratégias | Viagens, alternativas, notas, votos e reserva em Trips.tsx. Capacidade declarada por titular com consentimento |
@@ -35,7 +35,7 @@ Atualização: 01/01/2027.
 - `npm run e2e` passou em sete testes no Chrome, incluindo 15 rotas em 390×844, 768×1024 e 1440×900. Houve inspeção visual e ajuste da navegação e da densidade no celular. A jornada cobre alteração de campanha, alerta interno, elegibilidade, simulação, crédito pendente, abertura da fonte interceptada pelo teste, viagem, voto, nota e reserva. Outras jornadas cobrem comparação, filtros, histórico, carteira, expiração e persistência após recarregar.
 - `npm run test:pwa` passou em um teste com o build sem credenciais, inclusive em modo offline. A lista de cache se restringe a arquivos públicos.
 
-## Limites e próximo passo
+## Limites da primeira entrega local
 
 1. Não houve configuração de conta, migração remota, uso de cota de voos, envio ou deploy. Os contratos foram exercitados com exemplos sintéticos. A pesquisa documental de provedores está em [Fontes](04_FONTES_E_APIS.md). Nenhuma tarifa ou disponibilidade foi verificada ao vivo.
 2. Em uma implantação autorizada, seguir [Operação](08_OPERACAO.md) para aplicar as migrações, habilitar Google, criar a família e validar convites e isolamento com duas contas. Docker, CLI Supabase, OAuth real e o tráfego completo entre navegador e Supabase hospedado não foram exercitados nesta máquina.
@@ -49,5 +49,7 @@ Atualização: 01/01/2027.
 - Banco dedicado Neon Free em PostgreSQL 17 a 0,25 CU. Auth, Data API, migrações 001 a 005 e políticas configurados. O primeiro login verificado cria um espaço individual. As contas e os dados existentes são preservados. A interface e as permissões para os códigos de convite foram removidas.
 - O Google OAuth próprio foi configurado e validado no site publicado. O login por e-mail e senha exige confirmação por código, e a recuperação revoga as sessões anteriores. O SMTP compartilhado do Neon foi mantido para o piloto de custo zero. O fluxo de cadastro e recuperação passou no Chrome com endpoints simulados. A entrega à caixa de entrada ainda depende da primeira confirmação real.
 - Funções de busca, monitoramento, e-mail e Telegram publicadas no Neon. As rotas e a API de dados negam requisições sem sessão. O gateway também rejeitou um cabeçalho de gatilho enviado de fora.
-- O gatilho interno foi criado com intervalo de 30 minutos para respeitar a cota do compute. SerpApi, Gmail, feeds e Telegram seguem sem credenciais de produção e sem validação com dados reais.
-- Passaram 51 testes, incluindo dois testes do adaptador e do acesso no Neon, além de lint, tipos, build e checagem Deno.
+- O gatilho interno roda a cada 30 minutos para respeitar a cota do compute. A primeira coleta bem-sucedida trouxe 4 anúncios do Melhores Destinos e 16 do Passageiro de Primeira para **Promoções → A confirmar** na conta configurada. São anúncios editoriais e podem ter condições ou validade a verificar. O intervalo de cada fonte é de 60 minutos. Gmail/Apps Script e Telegram precisam de configuração própria para uso opcional.
+- A SerpApi Free foi ativada com duas consultas reais na interface de produção. A busca de ida GRU–GIG retornou itinerários em reais e **Explorar destinos** retornou preços indicativos partindo de GRU. O painel confirmou 2 de 250 consultas e plano de $0. A configuração operacional reserva 50 chamadas de margem e bloqueia novas consultas da Avoa após 200 por ciclo. O painel informa o dia de renovação. A aplicação libera o próximo ciclo às 23h59 UTC desse dia e mantém o cache próprio desativado.
+- **Meu espaço → Perfil → Conta e segurança** permite trocar a senha com a senha atual ou definir uma senha pessoal por código. O fluxo passou no navegador com endpoints simulados. A validação de envio real depende de confirmação na caixa do titular.
+- Passaram 52 testes unitários e de integração, incluindo importação e deduplicação com o papel restrito do Neon, sete jornadas de navegação, dois testes de autenticação, lint, tipos, build e checagem Deno. As políticas adicionais do monitor ficam em `integrations/neon/monitor-policies.sql` e entram no instalador de novos bancos.

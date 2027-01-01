@@ -18,6 +18,7 @@ import {
 } from '../domain/model'
 import { Alerts } from './Alerts'
 import { Trips } from './Trips'
+import { AccountSecurity } from './AccountSecurity'
 import './family.css'
 
 const sections = [
@@ -112,6 +113,7 @@ function ProfilePage() {
           pontos.
         </p>
       </div>
+      <AccountSecurity email={session.email} />
       <form className="panel form" onSubmit={submit}>
         <Field
           label="Nome"

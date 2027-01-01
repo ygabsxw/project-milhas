@@ -10,6 +10,7 @@ export type Session = {
   userId: string
   role: string
   displayName: string
+  email?: string
   members: { userId: string; displayName: string }[]
 }
 export type Adapter = {

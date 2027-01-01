@@ -269,3 +269,7 @@
     min-height: 44px;
   }
 }
+
+.account-email {
+  overflow-wrap: anywhere;
+}
