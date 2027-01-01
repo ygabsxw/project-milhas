@@ -30,8 +30,8 @@ const sections = [
 export function Family() {
   return (
     <div className="wrap page stack family">
-      <h1>Minha família</h1>
-      <div className="tabs family-tabs" role="navigation" aria-label="Áreas da família">
+      <h1>Meu espaço</h1>
+      <div className="tabs family-tabs" role="navigation" aria-label="Áreas do meu espaço">
         {sections.map(([to, title]) => (
           <NavLink key={to} to={to} end>
             {title}

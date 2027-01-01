@@ -6,7 +6,7 @@ import { Notices } from '../features/Alerts'
 import { Detail } from '../features/Detail'
 import { useEffect } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { Bell, House, Search, TicketPercent, UsersRound, Coins } from 'lucide-react'
+import { Bell, House, Search, TicketPercent, UserRound, Coins } from 'lucide-react'
 import { demo, useApp } from './store'
 import { Board, Home } from '../features/Board'
 import { Results } from '../features/Results'
@@ -15,7 +15,7 @@ const nav = [
   ['/buscar', 'Buscar', Search],
   ['/promocoes', 'Promoções', TicketPercent],
   ['/milhas', 'Milhas', Coins],
-  ['/familia', 'Família', UsersRound],
+  ['/familia', 'Meu espaço', UserRound],
 ] as const
 export function App() {
   const { profile, session, rows } = useApp(),
