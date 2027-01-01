@@ -9,7 +9,7 @@ export const cloud: SupabaseClient | null =
     : null
 
 export type CloudRecordKind =
-  | 'profile' | 'wallet' | 'offer' | 'alert' | 'trip' | 'pick' | 'note' | 'notice' | 'tracking' | 'search'
+  'profile' | 'wallet' | 'offer' | 'alert' | 'trip' | 'pick' | 'note' | 'notice' | 'tracking' | 'search'
 
 export type CloudRecord<T = unknown> = {
   id: string
@@ -61,12 +61,18 @@ function accessFrom(row: Membership): CloudAccess {
 
 export async function fetchAccess(): Promise<CloudAccess | null> {
   const db = client()
-  const { data: { session }, error: sessionError } = await db.auth.getSession()
+  const {
+    data: { session },
+    error: sessionError,
+  } = await db.auth.getSession()
   if (sessionError) throw new Error(sessionError.message)
   if (!session) return null
 
-  const { data, error } = await db.from('family_members')
-    .select(membershipFields).eq('user_id', session.user.id).maybeSingle<Membership>()
+  const { data, error } = await db
+    .from('family_members')
+    .select(membershipFields)
+    .eq('user_id', session.user.id)
+    .maybeSingle<Membership>()
   if (error) throw new Error(error.message)
   return data ? accessFrom(data) : null
 }
@@ -85,8 +91,11 @@ export async function signOut() {
 }
 
 export async function listFamilyMembers(): Promise<CloudAccess[]> {
-  const { data, error } = await client().from('family_members')
-    .select(membershipFields).order('display_name').returns<Membership[]>()
+  const { data, error } = await client()
+    .from('family_members')
+    .select(membershipFields)
+    .order('display_name')
+    .returns<Membership[]>()
   if (error) throw new Error(error.message)
   return data.map(accessFrom)
 }
@@ -134,7 +143,9 @@ export async function saveRecord<T>(record: {
   const db = client()
   const query = record.id
     ? db.from('records').update({ data: record.data }).eq('id', record.id).eq('kind', record.kind)
-    : db.from('records').insert({ kind: record.kind, data: record.data, trip_id: record.trip_id ?? null })
+    : db
+        .from('records')
+        .insert({ kind: record.kind, data: record.data, trip_id: record.trip_id ?? null })
   const { data, error } = await query.select(recordFields).single<CloudRecord<T>>()
   if (error) throw new Error(error.message)
   return data
@@ -153,8 +164,13 @@ export async function markNoticeRead(id: string) {
 }
 
 export async function listOfferVersions<T = unknown>(id: string): Promise<OfferVersion<T>[]> {
-  const { data, error } = await client().from('offer_versions').select('record_id,version,captured_at,data')
-    .eq('record_id', id).order('version', { ascending: false }).limit(100).returns<OfferVersion<T>[]>()
+  const { data, error } = await client()
+    .from('offer_versions')
+    .select('record_id,version,captured_at,data')
+    .eq('record_id', id)
+    .order('version', { ascending: false })
+    .limit(100)
+    .returns<OfferVersion<T>[]>()
   if (error) throw new Error(error.message)
   return data
 }

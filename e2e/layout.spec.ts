@@ -7,11 +7,30 @@ for (const [width, height] of [
   test('Navegação em ' + width, async ({ page }, info) => {
     page.on('pageerror', (error) => console.log(error.message))
     await page.setViewportSize({ width, height })
-    for (const route of ['/', '/buscar', '/promocoes']) {
+    for (const route of [
+      '/',
+      '/buscar',
+      '/promocoes',
+      '/familia',
+      '/familia/carteira',
+      '/familia/alertas',
+      '/familia/perfil',
+      '/viagem/trip',
+      '/milhas',
+      '/oferta/demo-5',
+      '/oferta/demo-3',
+      '/nova',
+      '/configuracoes',
+      '/configuracoes/fontes',
+      '/avisos',
+    ]) {
       await page.goto(route)
-      await expect(page.getByText('Demonstração')).toBeVisible({ timeout: 5000 })
+      await expect(page.getByText('Demonstração', { exact: true })).toBeVisible({ timeout: 5000 })
       await page.evaluate(() => document.fonts.ready)
-      await page.screenshot({ path: info.outputPath((route.slice(1) || 'home') + '.jpg'), quality: 80 })
+      await page.screenshot({
+        path: info.outputPath((route.slice(1).replaceAll('/', '-') || 'home') + '.jpg'),
+        quality: 80,
+      })
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
     }
   })

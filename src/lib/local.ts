@@ -14,6 +14,13 @@ function read(): State {
   write(state)
   return state
 }
+function relevant(data: Row<'offer'>['data']) {
+  return JSON.stringify(
+    Object.entries(data)
+      .filter(([k, v]) => k !== 'observedAt' && v !== undefined)
+      .sort(([a], [b]) => a.localeCompare(b)),
+  )
+}
 export const local: Adapter = {
   async list() {
     return read().rows
@@ -27,7 +34,7 @@ export const local: Adapter = {
     if (prev?.kind === 'offer' && JSON.stringify(prev.data) !== JSON.stringify(row.data))
       state.history.unshift(prev)
     state.rows = [row, ...state.rows.filter((r) => r.id !== row.id)]
-    if (row.kind === 'offer' && JSON.stringify(prev?.data) !== JSON.stringify(row.data)) {
+    if (row.kind === 'offer' && (prev?.kind !== 'offer' || relevant(prev.data) !== relevant(row.data))) {
       const profile = state.rows.find((r) => r.kind === 'profile')?.data
       const registered = state.rows.some(
         (r) => r.kind === 'tracking' && r.data.offerId === row.id && r.data.registered,
@@ -61,6 +68,7 @@ export const local: Adapter = {
   async remove(id) {
     const s = read()
     s.rows = s.rows.filter((r) => r.id !== id && r.trip_id !== id)
+    s.history = s.history.filter((r) => r.id !== id)
     write(s)
   },
 }

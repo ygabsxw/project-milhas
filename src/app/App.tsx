@@ -1,3 +1,9 @@
+import { Family } from '../features/Family'
+import { TripDetail } from '../features/Trips'
+import { OfferForm } from '../features/OfferForm'
+import { Settings, Sources } from '../features/Settings'
+import { Notices } from '../features/Alerts'
+import { Detail } from '../features/Detail'
 import { useEffect } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { Bell, House, Search, TicketPercent, UsersRound, Coins } from 'lucide-react'
@@ -14,7 +20,9 @@ const nav = [
 export function App() {
   const { profile, session, rows } = useApp(),
     loc = useLocation()
-  useEffect(() => window.scrollTo(0, 0), [loc.pathname])
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [loc.pathname])
   return (
     <>
       <header>
@@ -48,10 +56,18 @@ export function App() {
       </header>
       <main>
         <Routes>
+          <Route path="/configuracoes" element={<Settings />} />
+          <Route path="/configuracoes/fontes" element={<Sources />} />
+          <Route path="/nova" element={<OfferForm key={loc.key} />} />
+          <Route path="/oferta/:id/editar" element={<OfferForm key={loc.key} />} />
+          <Route path="/avisos" element={<Notices />} />
+          <Route path="/familia/*" element={<Family />} />
+          <Route path="/viagem/:id" element={<TripDetail key={loc.key} />} />
           <Route path="/" element={<Home />} />
           <Route path="/buscar/*" element={<Results key={loc.key} />} />
           <Route path="/promocoes" element={<Board />} />
           <Route path="/milhas" element={<Board miles />} />
+          <Route path="/oferta/:id" element={<Detail key={loc.key} />} />
           <Route
             path="*"
             element={

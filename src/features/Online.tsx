@@ -338,7 +338,12 @@ function OnlineSearch({ s }: { s: Search }) {
                 <Field label="Bebês no próprio assento" name="infantsInSeat" type="number" max={8} />
                 {mode !== 'calendar' && (
                   <>
-                    <Field label="Bagagens de mão solicitadas" name="bags" type="number" max={9} />
+                    <Field
+                      label="Bagagens de mão solicitadas para o grupo"
+                      name="bags"
+                      type="number"
+                      max={9}
+                    />
                     <Field
                       label="Duração máxima do trecho (min)"
                       name="maxDuration"

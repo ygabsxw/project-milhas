@@ -41,16 +41,22 @@ export function Store({
   children: ReactNode
 }) {
   const [all, setAll] = useState<RecordRow[]>()
+  const [failed, fail] = useState(false)
   const [msg, flash] = useState('')
   const epoch = useRef(0)
   async function refresh() {
     const rev = ++epoch.current
     try {
       const next = await adapter.list()
-      if (rev === epoch.current) setAll(next)
+      if (rev === epoch.current) {
+        setAll([...next].sort((a, b) => b.updated_at.localeCompare(a.updated_at)))
+        fail(false)
+      }
     } catch {
+      if (rev !== epoch.current) return
       flash('Não foi possível atualizar os dados. Confira a conexão e o acesso.')
-      if (!demo) setAll(undefined)
+      fail(true)
+      // Preserva formulários abertos. Private controla o acesso por sessão.
     }
   }
   useEffect(() => {
@@ -107,7 +113,8 @@ export function Store({
   if (!all)
     return (
       <main className="wrap page" role="status">
-        {msg || 'Carregando viagens…'} {msg && <button onClick={refresh}>Tentar novamente</button>}
+        {failed ? 'Não foi possível carregar os dados.' : 'Carregando viagens…'}{' '}
+        {failed && <button onClick={refresh}>Tentar novamente</button>}
       </main>
     )
   return (

@@ -1,0 +1,44 @@
+.offer-form-page {
+  width: min(820px, calc(100% - 36px));
+}
+
+.offer-form-page > .more {
+  align-self: flex-start;
+}
+
+.offer-form-page h1 + p {
+  margin-top: 8px;
+}
+
+.offer-section > summary {
+  min-height: 28px;
+  font-size: 17px;
+}
+
+.offer-subsection {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+
+.offer-tier {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--back);
+}
+
+.offer-error {
+  color: #9c291b;
+  border-left: 3px solid #bd402c;
+  padding-left: 12px;
+}
+
+.offer-actions .primary {
+  font-size: inherit;
+}
+
+@media (max-width: 610px) {
+  .offer-actions > * {
+    flex: 1;
+  }
+}

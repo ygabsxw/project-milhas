@@ -1001,3 +1001,30 @@ details[open] > summary:after {
     margin-bottom: 10px;
   }
 }
+.detail {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: clamp(28px, 6vw, 90px);
+  align-items: start;
+}
+.simulator {
+  background: #f6f9fc;
+  padding: clamp(16px, 2.5vw, 34px);
+}
+.estimate {
+  padding: 20px;
+  border-radius: 14px;
+  background: #123455;
+  color: white;
+}
+.estimate :is(small, p) {
+  color: #d9e7f2;
+}
+.estimate h2 {
+  margin-block: 6px;
+}
+@media (max-width: 880px) {
+  .detail {
+    grid-template-columns: 1fr;
+  }
+}

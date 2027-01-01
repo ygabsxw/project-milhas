@@ -1,3 +1,5 @@
+import { simulate, perThousand, totalBrl } from '../domain/engine'
+import { cents, isoDay, type Profile } from '../domain/model'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
@@ -27,6 +29,40 @@ import { Add, Empty, Field, Modal, Save, Section, Select, entries } from '../app
 import { useApp } from '../app/store'
 import { SearchBox } from './SearchBox'
 
+function metrics(o: Offer, profile: Profile, registered = false) {
+  const result = simulate(o, profile, o.points ?? o.min ?? 1, registered)
+  const qualified = !result.reasons.length
+  return {
+    bonus: qualified ? result.bps : undefined,
+    cost: qualified && o.category === 'purchase' ? perThousand(totalBrl(o), result.total) : undefined,
+  }
+}
+function CampaignBenefit({
+  o,
+  profile,
+  registered,
+}: {
+  o: Offer
+  profile: Profile
+  registered?: boolean
+}) {
+  const { bonus, cost } = metrics(o, profile, registered)
+  const maximum = Math.max(o.bonusBps ?? -1, ...(o.tiers ?? []).map((t) => t.bonusBps))
+  return (
+    <>
+      <strong>{maximum >= 0 ? 'Até ' + maximum / 100 + '% de bônus' : 'Consultar condições'}</strong>
+      <span>
+        {cost != null
+          ? money(cost) + ' por mil pontos'
+          : bonus != null
+            ? bonus / 100 + '% na sua faixa, sujeito ao teto'
+            : o.requiresRegistration && !registered
+              ? 'Cadastro obrigatório'
+              : 'Elegibilidade a confirmar'}
+      </span>
+    </>
+  )
+}
 export function Price({ o }: { o: Offer }) {
   return (
     <>
@@ -112,6 +148,7 @@ export function Home() {
     .filter(
       (r) =>
         r.data.category === 'flight' &&
+        (!r.data.depart || r.data.depart >= isoDay()) &&
         r.data.expiresAt &&
         (!profile.airports.length || profile.airports.includes(r.data.origin ?? '')),
     )
@@ -213,7 +250,7 @@ export function Board({ miles = false }: { miles?: boolean }) {
     for (const [k, v] of Object.entries(o))
       if (v) next.set(k, v)
       else next.delete(k)
-    set(next, { replace: true })
+    set(next, { replace: true, flushSync: true })
   }
   const matches = (a: string | undefined, k: string) => norm(a).includes(norm(get(k)))
   const list = rows('offer').filter(
@@ -223,7 +260,9 @@ export function Board({ miles = false }: { miles?: boolean }) {
         ? !!o.expiresAt && Date.parse(o.expiresAt) <= Date.now()
         : tab === 'Revisar'
           ? !!o.review
-          : active(o)) &&
+          : active(o) &&
+            o.freshness !== 'stale' &&
+            (!o.depart || o.kind !== 'quote' || o.depart >= isoDay())) &&
       (tab !== 'Salvas' || tracking(id)?.saved) &&
       (tab !== 'Para mim' ||
         profile.airports.includes(o.origin ?? '') ||
@@ -241,6 +280,16 @@ export function Board({ miles = false }: { miles?: boolean }) {
         ].join(' '),
         'q',
       ) &&
+      (!get('bonus') ||
+        (metrics(o, profile, tracking(id)?.registered).bonus ?? -1) >=
+          (cents(get('bonus')) ?? Infinity)) &&
+      (!get('cost') ||
+        (metrics(o, profile, tracking(id)?.registered).cost ?? Infinity) <=
+          (cents(get('cost')) ?? -1)) &&
+      (!get('signup') || o.requiresRegistration === (get('signup') === 'yes')) &&
+      (!get('trip') || (o.depart && !!o.back === (get('trip') === 'round'))) &&
+      (!get('club') || o.tiers?.some((t) => matches(t.club, 'club'))) &&
+      (!get('bank') || o.tiers?.some((t) => matches(t.bank, 'bank'))) &&
       matches(o.origin, 'origin') &&
       matches(o.program, 'program') &&
       matches(o.airline, 'airline') &&
@@ -248,7 +297,7 @@ export function Board({ miles = false }: { miles?: boolean }) {
       (!get('kind') || o.kind === get('kind')) &&
       (!get('from') || (o.depart && o.depart >= get('from'))) &&
       (!get('to') || (o.depart && (o.back || o.depart) <= get('to'))) &&
-      (!get('max') || (o.currency === 'BRL' && (o.price ?? Infinity) <= +get('max') * 100)) &&
+      (!get('max') || (o.currency === 'BRL' && (o.price ?? Infinity) <= (cents(get('max')) ?? -1))) &&
       (!get('points') || (o.points ?? Infinity) <= +get('points')) &&
       (!get('until') || (o.expiresAt && o.expiresAt.slice(0, 10) <= get('until'))),
   )
@@ -260,7 +309,12 @@ export function Board({ miles = false }: { miles?: boolean }) {
       </div>
       <div className="tabs">
         {['Todas', 'Para mim', 'Salvas', 'Encerradas', 'Revisar'].map((t) => (
-          <button className={t === tab ? 'active' : ''} key={t} onClick={() => update({ tab: t })}>
+          <button
+            aria-pressed={t === tab}
+            className={t === tab ? 'active' : ''}
+            key={t}
+            onClick={() => update({ tab: t })}
+          >
             {t}
           </button>
         ))}
@@ -320,14 +374,11 @@ export function Board({ miles = false }: { miles?: boolean }) {
                     {categories[r.data.category]} · {r.data.source}
                   </small>
                   <h3>{r.data.title}</h3>
-                  <strong>
-                    {r.data.bonusBps != null
-                      ? 'Até ' +
-                        Math.max(r.data.bonusBps, ...(r.data.tiers?.map((t) => t.bonusBps) ?? [])) /
-                          100 +
-                        '% de bônus'
-                      : 'Consultar condições'}
-                  </strong>
+                  <CampaignBenefit
+                    o={r.data}
+                    profile={profile}
+                    registered={tracking(r.id)?.registered}
+                  />
                   <small>
                     {deadline(r.data)} · {timestamp(r.data.observedAt)}
                   </small>
@@ -349,6 +400,10 @@ export function Board({ miles = false }: { miles?: boolean }) {
             }}
           >
             {Object.entries({
+              bonus: 'Bônus aplicável mínimo (%)',
+              cost: 'Compra por mil até (R$)',
+              club: 'Clube da faixa',
+              bank: 'Banco da faixa',
               origin: 'Origem (IATA)',
               airline: 'Companhia',
               program: 'Programa',
@@ -361,18 +416,31 @@ export function Board({ miles = false }: { miles?: boolean }) {
             }).map(([k, v]) => (
               <Field
                 key={k}
+                step={['max', 'bonus', 'cost'].includes(k) ? '0.01' : undefined}
                 name={k}
                 label={v}
                 type={
                   ['from', 'to', 'until'].includes(k)
                     ? 'date'
-                    : ['points', 'max'].includes(k)
+                    : ['points', 'max', 'cost', 'bonus'].includes(k)
                       ? 'number'
                       : 'text'
                 }
                 defaultValue={get(k)}
               />
             ))}
+            <Select
+              label="Cadastro obrigatório"
+              name="signup"
+              options={{ '': 'Todos', yes: 'Sim', no: 'Não' }}
+              defaultValue={get('signup')}
+            />
+            <Select
+              label="Viagem"
+              name="trip"
+              options={{ '': 'Todas', round: 'Ida e volta', one: 'Só ida' }}
+              defaultValue={get('trip')}
+            />
             <Select
               name="kind"
               label="Tipo"

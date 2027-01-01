@@ -1,3 +1,4 @@
+import { knownBonusBps } from '../../supabase/functions/_shared/alert-match'
 import {
   active,
   isoDay,
@@ -22,14 +23,7 @@ export const perThousand = (money?: number, points?: number) =>
 export const additional = (a: number, b: number, pointsA: number, pointsB: number) =>
   perThousand(b - a, pointsB - pointsA)
 export function applicable(o: Offer, p: Profile, partner = o.partner) {
-  if (o.excluded?.some((ex) => same(ex, partner))) return undefined
-  const tiers = o.tiers?.filter(
-    (t) =>
-      (!t.club || p.clubs.some((c) => same(c, t.club))) &&
-      (!t.level || p.levels.some((c) => same(c, t.level))) &&
-      (!t.bank || p.banks.some((c) => same(c, t.bank))),
-  )
-  return tiers?.length ? Math.max(...tiers.map((t) => t.bonusBps)) : o.bonusBps
+  return knownBonusBps({ ...o, partner }, p)
 }
 export function simulate(
   o: Offer,
@@ -42,8 +36,10 @@ export function simulate(
 ) {
   const reasons: string[] = []
   if (!active(o, now) || !o.expiresAt) reasons.push('Validade a confirmar ou encerrada')
+  if (o.requiresRegistration == null) reasons.push('Confirme se há cadastro obrigatório')
   if (o.requiresRegistration && !registered) reasons.push('Cadastro obrigatório antes de participar')
-  if (points < (o.min ?? 1) || points % (o.multiple || 1)) reasons.push('Confira o mínimo e o múltiplo')
+  const invalid = points < (o.min || 1) || !!(points % (o.multiple || 1))
+  if (invalid) reasons.push('Confira o mínimo e o múltiplo')
   const transfer = o.category === 'transfer'
   const excluded = o.excluded?.some((ex) => same(ex, partner))
   const bps = applicable(o, p, partner)
@@ -57,7 +53,7 @@ export function simulate(
       : undefined
     : points
   const bonus =
-    base == null || bps == null
+    invalid || base == null || bps == null
       ? undefined
       : Math.min(
           rational(base, bps, 10000, false),
@@ -142,8 +138,15 @@ export function strategies(
     (o.seats ?? 0) < passengers(s)
   )
     reasons.push('Sem confirmação para o grupo')
+  if (o.stops == null) reasons.push('Escalas a confirmar')
   if (!o.cabin || o.bags == null) reasons.push('Cabine ou bagagem a confirmar')
-  if (!o.expiresAt || o.freshness === 'cached' || o.freshness === 'stale' || o.depart! < isoDay())
+  if (
+    !o.expiresAt ||
+    o.freshness === 'announced' ||
+    o.freshness === 'cached' ||
+    o.freshness === 'stale' ||
+    o.depart! < isoDay()
+  )
     reasons.push('Revalidar disponibilidade')
   if (cash == null) reasons.push('Confirme total, taxas, adicionais e câmbio')
   if (!o.points) return [{ label: 'Dinheiro', cash, equivalent: cash, reasons }]
@@ -180,7 +183,7 @@ export function strategies(
     if (amount > limit) continue
     const calculation = simulate(c, profile, amount, registered)
     if (calculation.total == null || calculation.total < used.missing) continue
-    const cost = buy ? totalBrl(c) : 0
+    const cost = totalBrl(c)
     const originValue = buy ? 0 : spend(src, amount).value
     const rc = [...reasons, ...calculation.reasons]
     if (cost == null || originValue == null) rc.push('Custo de aquisição a confirmar')
