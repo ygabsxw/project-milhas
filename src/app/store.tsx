@@ -123,11 +123,11 @@ export function Store({
     const r = trackingRow(id)
     return save('tracking', { offerId: id, ...r?.data, ...changes }, r?.id)
   }
+  if (!all && !failed) return null
   if (!all)
     return (
       <main className="wrap page" role="status">
-        {failed ? 'Não foi possível carregar os dados.' : 'Carregando viagens…'}{' '}
-        {failed && <button onClick={refresh}>Tentar novamente</button>}
+        Não foi possível carregar os dados. <button onClick={refresh}>Tentar novamente</button>
       </main>
     )
   return (

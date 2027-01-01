@@ -97,6 +97,41 @@ async function mockAccount(
   })
 }
 
+test('A abertura cobre a sessão e os dados até o Início ficar pronto', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await mockAccount(page, () => undefined)
+  let allowAccess!: () => void
+  let allowRecords!: () => void
+  const access = new Promise<void>((resolve) => {
+    allowAccess = resolve
+  })
+  const records = new Promise<void>((resolve) => {
+    allowRecords = resolve
+  })
+  await page.route('https://*.neon.tech/**', async (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith('/family_members')) await access
+    if (path.endsWith('/records')) await records
+    await route.fallback()
+  })
+  const splash = page.getByRole('status', { name: 'Carregando a Avoa' })
+  const requestingAccess = page.waitForRequest(/\/family_members\?/)
+  await page.goto('/')
+  await requestingAccess
+  await expect(splash).toBeVisible()
+  await expect(page.getByText('Entrar na Avoa')).toHaveCount(0)
+  const requestingRecords = page.waitForRequest(/\/records\?/)
+  allowAccess()
+  await requestingRecords
+  await expect(splash).toBeVisible()
+  await expect(page.getByText('Entrar na Avoa')).toHaveCount(0)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(splash.locator('.launch-plane')).toHaveCSS('animation-name', 'none')
+  allowRecords()
+  await expect(page.getByRole('button', { name: 'Buscar', exact: true })).toBeVisible()
+  await expect(splash).toBeHidden()
+})
+
 test('Perfil troca senha com verificação e permite usar código por e-mail', async ({ page }) => {
   const payloads: unknown[] = []
   let resetRequested = false

@@ -108,7 +108,7 @@ function ConnectedPrivate({ db }: { db: NonNullable<typeof cloud> }) {
       if (user !== identity.current) {
         generation.current += 1
         identity.current = user
-        setState({ screen: user ? 'loading' : 'login' })
+        setState({ screen: 'loading' })
         setNotice('')
         setBusy(false)
       }
@@ -137,6 +137,8 @@ function ConnectedPrivate({ db }: { db: NonNullable<typeof cloud> }) {
 
   const userId = state.screen === 'app' ? state.session.userId : ''
   const adapter = useMemo(() => createAdapter(userId), [userId])
+  // A abertura do HTML permanece visível até existir uma tela pronta.
+  if (state.screen === 'loading') return null
   if (state.screen === 'app') {
     return (
       <>
@@ -146,7 +148,7 @@ function ConnectedPrivate({ db }: { db: NonNullable<typeof cloud> }) {
           </p>
         )}
         <Store key={state.session.userId} adapter={adapter} session={state.session}>
-          <Suspense fallback={<p role="status">Carregando viagens…</p>}>
+          <Suspense fallback={null}>
             <App />
           </Suspense>
         </Store>
@@ -186,7 +188,6 @@ function ConnectedPrivate({ db }: { db: NonNullable<typeof cloud> }) {
         </div>
         <LockKeyhole size={24} aria-hidden="true" />
         <h1 id="private-title">Entrar na Avoa</h1>
-        {state.screen === 'loading' && <p role="status">Verificando seu acesso…</p>}
         {state.screen === 'login' && (
           <>
             {usesNeon && <CredentialLogin onLogin={refresh} />}

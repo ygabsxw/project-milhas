@@ -1,0 +1,90 @@
+/* Uma única cena desde o HTML inicial até o React montar a primeira tela. */
+.launch {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  color: white;
+  background:
+    radial-gradient(circle at 62% 80%, #fffbd8 0 3.5vmin, #fff2bb99 3.7vmin, transparent 22vmin),
+    linear-gradient(170deg, #0b2748, #14568d 42%, #56a8dc 62%, #ffcfaf 80%, #ff9668);
+}
+#root:not(:empty) + .launch {
+  pointer-events: none;
+  opacity: 0;
+  display: none;
+}
+.launch-center {
+  transform: translateY(-6dvh);
+  z-index: 1;
+  font-size: min(16vw, 18vh, 76px);
+}
+.launch-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.12em;
+  font:
+    800 1em/1 'Manrope Variable',
+    Arial,
+    sans-serif;
+  letter-spacing: -0.07em;
+}
+.launch-brand svg {
+  width: 1.2em;
+  margin-top: 0.11em;
+}
+.launch-route {
+  display: block;
+  margin: 0.48em auto 0;
+  width: 2.8em;
+}
+.launch-plane {
+  offset-path: path('M18 39 Q110 -9 202 39');
+  offset-distance: 50%;
+}
+.launch-clouds {
+  position: absolute;
+  bottom: -1px;
+  width: max(112vw, 105vh);
+  max-width: none;
+  height: 32%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .launch {
+    transition:
+      opacity 0.2s ease-out,
+      display 0.2s allow-discrete;
+  }
+  .launch-plane {
+    animation: flight 2.6s ease-in-out -0.48s infinite;
+  }
+  .launch-clouds {
+    animation: drift 18s ease-in-out infinite alternate;
+  }
+}
+@keyframes flight {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+@keyframes drift {
+  from {
+    transform: translateX(-4%);
+  }
+  to {
+    transform: translateX(4%);
+  }
+}

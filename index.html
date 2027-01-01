@@ -8,7 +8,50 @@
 <link rel="icon" href="/icon.svg"/>
 <link rel="apple-touch-icon" href="/192.png"/>
 <link rel="manifest" href="/manifest.webmanifest"/>
+<link rel="stylesheet" href="/src/launch.css"/>
 <title>Avoa · Viagens e milhas</title>
 </head>
-<body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body>
+<body>
+  <div id="root"></div>
+  <div class="launch" role="status" aria-label="Carregando a Avoa">
+    <div class="launch-center" aria-hidden="true">
+      <div class="launch-brand">
+        <svg viewBox="0 0 64 64">
+          <path d="M2 47 42 7 28 44 13 53l7-16Z" fill="#ff7547"/>
+          <path d="m29 47 16-37 15 46-14-6-3-19-6 13Z" fill="currentColor"/>
+        </svg>avoa
+      </div>
+      <svg class="launch-route" viewBox="0 0 220 54" fill="none">
+        <g stroke="currentColor" stroke-width="1.6">
+          <circle cx="9" cy="43" r="4"/>
+          <circle cx="211" cy="43" r="4"/>
+          <path d="M18 39 Q110 -9 202 39" stroke-dasharray="2 6" stroke-linecap="round" opacity=".75"/>
+        </g>
+        <path class="launch-plane" fill="currentColor" d="M13 0Q13 -2 5 -2L-2 -11H-5L-2 -2L-9 -1.5L-12 -5H-14L-13 0L-14 5H-12L-9 1.5L-2 2L-5 11H-2L5 2Q13 2 13 0"/>
+      </svg>
+    </div>
+    <svg class="launch-clouds" viewBox="0 0 1440 360" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="dawn" x2="0" y2="1">
+          <stop stop-color="#fff6e2"/>
+          <stop offset="1" stop-color="#ffb9a3"/>
+        </linearGradient>
+        <linearGradient id="mist" x2=".12" y2="1">
+          <stop stop-color="#fffdf7"/>
+          <stop offset=".42" stop-color="#ffe9de"/>
+          <stop offset="1" stop-color="#a1beda"/>
+        </linearGradient>
+        <linearGradient id="cloud" x2=".04" y2="1">
+          <stop stop-color="#fff"/>
+          <stop offset="1" stop-color="#d1e6f7"/>
+        </linearGradient>
+      </defs>
+      <path fill="url(#dawn)" d="M0 42Q135 3 195 89Q261 70 295 121Q340 87 393 134Q474 103 514 160Q540 150 557 179Q588 159 626 190Q680 176 720 205Q775 178 807 187Q845 136 901 157Q937 94 1005 125Q1067 43 1150 82Q1213 17 1314 67Q1376 25 1440 57V360H0Z"/>
+      <path fill="url(#mist)" d="M0 78Q134 18 194 133C210 97 312 100 339 179Q398 150 436 209Q519 174 550 241Q615 210 655 254Q712 225 764 261Q794 216 854 218Q873 168 941 186Q991 118 1078 156C1100 69 1189 48 1247 95Q1316 -4 1440 34V360H0Z"/>
+      <path fill="url(#cloud)" d="M0 57C60 24 176 62 185 166Q249 129 302 206Q373 186 408 251Q478 231 508 280Q558 252 620 300Q739 261 798 315Q837 277 909 280Q951 229 997 242Q1059 179 1122 214Q1177 151 1259 175Q1326 78 1440 118V360H0Z"/>
+    </svg>
+    <noscript>Ative o JavaScript para abrir a Avoa.</noscript>
+  </div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
 </html>
