@@ -45,15 +45,17 @@ function textValue(value: unknown): string {
   return ''
 }
 
-function evidence(raw: string) {
-  const normalized = raw.slice(0, 10000).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+export function feedEvidence(raw: string) {
+  const normalized = raw.slice(0, 10000).split(/<p>\s*O post\s+<a\b/i)[0].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+  const route = normalized.match(/\b(?:entre|de)\s+[^().]{1,55}\(([A-Z]{3})\)\s+(?:e|para|a)\s+[^().]{1,55}\(([A-Z]{3})\)/)
   const facts = [
+    /(?:a partir de )?\b\d[\d.,]*\s*(?:mil\s+)?(?:milhas|pontos)\b(?:\s+por (?:real|d[oó]lar))?(?:\s+(?:LATAM Pass|Smiles|Azul Fidelidade))?(?:\s*\+\s*taxas)?/gi,
     /(?:a partir de )?R\$\s*\d[\d.,]*(?: por pessoa| total| por trecho)?/gi,
     /(?:válid[ao] até|validad[e]\s*:|termina em|expira em|encerra em)\s*\d{2}\/\d{2}\/\d{4}(?:\s+às\s+\d{2}[h:]\d{2})?/gi,
     /\b(?:de )?[A-Z]{3}\s*(?:→|–|->|\spara\s)\s*[A-Z]{3}\b/g,
     /(?:até )?\d{1,3}%\s+de bônus/gi,
   ]
-  return safeText(facts.flatMap((pattern) => Array.from(normalized.matchAll(pattern), (item) => item[0]).slice(0, 2)).join(' • '), 260)
+  return safeText([...(route ? [`Rota: ${route[1]} → ${route[2]}`] : []), ...facts.flatMap((pattern) => Array.from(normalized.matchAll(pattern), (item) => item[0]).slice(0, 2))].join(' • '), 260)
 }
 
 function normalizedLabel(value: unknown) {
@@ -146,7 +148,7 @@ async function collect(db: AdminDb, policy: Feed) {
         const url = linkOf(entry)
         const externalId = await sha256(textValue(entry.id) || textValue(entry.guid) || url || title)
         const statuses = await Promise.all(owners.map(owner => importItem(db, owner, sourceKey, {
-          externalId, url, title, evidence: evidence(textValue(entry.summary) || textValue(entry.description)),
+          externalId, url, title, evidence: feedEvidence(textValue(entry.summary) || textValue(entry.description)),
           receivedAt,
         }, policy)))
         if (statuses[0] === 'duplicate') duplicates++

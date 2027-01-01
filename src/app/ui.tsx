@@ -87,9 +87,17 @@ export function Save({ id }: { id: string }) {
     </button>
   )
 }
-export function External({ url, children = 'Abrir fonte' }: { url?: string; children?: ReactNode }) {
+export function External({
+  url,
+  children = 'Abrir fonte',
+  primary,
+}: {
+  url?: string
+  children?: ReactNode
+  primary?: boolean
+}) {
   return safeLink(url) ? (
-    <a className="btn outline" href={safeLink(url)} target="_blank" rel="noreferrer">
+    <a className={primary ? 'btn' : 'btn outline'} href={safeLink(url)} target="_blank" rel="noreferrer">
       {children}
       <ExternalLink size={16} />
     </a>

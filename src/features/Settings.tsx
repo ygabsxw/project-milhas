@@ -79,7 +79,7 @@ export function Settings() {
   )
 }
 export function Sources() {
-  const { session, rows, flash } = useApp()
+  const { session, flash } = useApp()
   const [status, set] = useState<MonitoringStatus>()
   const [flight, health] = useState<FlightHealth>()
   const [loading, load] = useState(false)
@@ -136,13 +136,16 @@ export function Sources() {
               </>
             )}
             <h3>Resgates em milhas</h3>
-            <p>Pesquisa externa, importação de avisos e registro manual. Sem consulta direta.</p>
+            <p>
+              Anúncios por rota e cotações salvas. Consulte a disponibilidade atual na página de cada
+              programa.
+            </p>
             <Link className="more" to="/buscar">
               Buscar passagens <ArrowRight size={16} />
             </Link>
           </div>
-          <Link className="line" to="/promocoes?tab=Revisar">
-            Revisar ofertas ({rows('offer').filter((r) => r.data.review).length})<ArrowRight size={16} />
+          <Link className="line" to="/promocoes?tab=Anuncios">
+            Ver anúncios das fontes <ArrowRight size={16} />
           </Link>
         </div>
         <section>

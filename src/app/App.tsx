@@ -6,13 +6,15 @@ import { Notices } from '../features/Alerts'
 import { Detail } from '../features/Detail'
 import { useEffect } from 'react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { Bell, House, Search, TicketPercent, UserRound, Coins } from 'lucide-react'
+import { Bell, House, Plane, Search, TicketPercent, UserRound, Coins } from 'lucide-react'
 import { demo, useApp } from './store'
 import { Board, Home } from '../features/Board'
 import { Results } from '../features/Results'
+import { BookedFlights } from '../features/BookedFlights'
 const nav = [
   ['/', 'Início', House],
   ['/buscar', 'Buscar', Search],
+  ['/voos', 'Meus voos', Plane],
   ['/promocoes', 'Promoções', TicketPercent],
   ['/milhas', 'Milhas', Coins],
   ['/familia', 'Meu espaço', UserRound],
@@ -23,6 +25,24 @@ export function App() {
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [loc.pathname])
+  useEffect(() => {
+    const viewport = window.visualViewport
+    if (!viewport) return
+    const root = document.documentElement
+    const update = () => {
+      root.style.setProperty('--visible-height', `${viewport.height}px`)
+      root.style.setProperty('--visible-top', `${viewport.offsetTop}px`)
+    }
+    update()
+    viewport.addEventListener('resize', update)
+    viewport.addEventListener('scroll', update)
+    return () => {
+      viewport.removeEventListener('resize', update)
+      viewport.removeEventListener('scroll', update)
+      root.style.removeProperty('--visible-height')
+      root.style.removeProperty('--visible-top')
+    }
+  }, [])
   return (
     <>
       <header>
@@ -34,7 +54,7 @@ export function App() {
             </svg>
             avoa
           </Link>
-          <nav>
+          <nav aria-label="Navegação principal">
             {nav.map(([to, name, Icon]) => (
               <NavLink key={to} end={to === '/'} to={to}>
                 <Icon />
@@ -63,6 +83,14 @@ export function App() {
           <Route path="/avisos" element={<Notices />} />
           <Route path="/familia/*" element={<Family />} />
           <Route path="/viagem/:id" element={<TripDetail key={loc.key} />} />
+          <Route
+            path="/voos"
+            element={
+              <div className="wrap page">
+                <BookedFlights full />
+              </div>
+            }
+          />
           <Route path="/" element={<Home />} />
           <Route path="/buscar/*" element={<Results key={loc.key} />} />
           <Route path="/promocoes" element={<Board />} />

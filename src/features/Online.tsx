@@ -17,8 +17,13 @@ import {
   type FlightSearchResult,
 } from '../lib/flights'
 import { encodeSearch } from './SearchBox'
+import { AwardResults } from './AwardResults'
 
-const names = { flights: 'Voos', calendar: 'Calendário de preços', explore: 'Explorar destinos' }
+const names = {
+  flights: 'Voos em dinheiro',
+  calendar: 'Calendário de preços',
+  explore: 'Explorar destinos',
+}
 const actionNames = {
   flights: 'Consultar voos',
   calendar: 'Consultar calendário',
@@ -350,7 +355,19 @@ function OnlineSearch({ s }: { s: Search }) {
           <h2>{names[mode]}</h2>
           <p className="hint">Google Voos via SerpApi</p>
         </div>
-        <span className="chip">Dinheiro</span>
+        {mode !== 'explore' && (
+          <button
+            className="more"
+            type="button"
+            onClick={() => {
+              const section = document.getElementById('resgates')
+              section?.scrollIntoView({ block: 'center' })
+              section?.focus({ preventScroll: true })
+            }}
+          >
+            Consultar em milhas
+          </button>
+        )}
       </div>
       {!cloud ? (
         <Empty>
@@ -512,6 +529,9 @@ function OnlineSearch({ s }: { s: Search }) {
             <OnlineResults s={s} request={request} result={result} busy={busy} onSelect={selectReturn} />
           )}
         </>
+      )}
+      {mode !== 'explore' && (
+        <AwardResults search={s} flights={result?.flights ?? []} comparable={!request?.infantsInSeat} />
       )}
     </section>
   )

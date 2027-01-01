@@ -28,6 +28,7 @@ import { city, photo } from '../domain/airports'
 import { Empty, External, Field, Modal, Save, Section, Select, entries } from '../app/ui'
 import { useApp } from '../app/store'
 import { awardSearchSources, pointsCampaignSources } from '../lib/flights'
+import { BookedFlights } from './BookedFlights'
 import { SearchBox } from './SearchBox'
 
 function metrics(o: Offer, profile: Profile, registered = false) {
@@ -49,6 +50,13 @@ function CampaignBenefit({
 }) {
   const { bonus, cost } = metrics(o, profile, registered)
   const maximum = Math.max(o.bonusBps ?? -1, ...(o.tiers ?? []).map((t) => t.bonusBps))
+  if (o.category === 'redemption' || (o.kind === 'editorial' && maximum < 0)) {
+    return o.points || (o.price != null && o.category === 'purchase') ? (
+      <strong>
+        <Price o={o} />
+      </strong>
+    ) : null
+  }
   return (
     <>
       <strong>{maximum >= 0 ? 'Até ' + maximum / 100 + '% de bônus' : 'Consultar condições'}</strong>
@@ -68,10 +76,13 @@ export function Price({ o }: { o: Offer }) {
   return (
     <>
       {o.unit === 'from' ? 'A partir de ' : ''}
-      {o.points ? num(o.points) + ' pts' + (o.price ? ' + ' : '') : ''}
+      {o.points
+        ? num(o.points) + (o.category === 'redemption' ? ' milhas' : ' pts') + (o.price ? ' + ' : '')
+        : ''}
       {o.price != null && (!o.points || o.price > 0) ? money(o.price, o.currency) : ''}
       {!!o.extras && o.price != null && ' + ' + money(o.extras, o.currency)}
       {!o.points && o.price == null ? 'Preço a confirmar' : ''}
+      {o.feesIncluded === false && o.fees == null && ' + taxas'}
       {o.feesIncluded === false && o.fees != null ? ' + ' + money(o.fees, o.currency) : ''}
     </>
   )
@@ -104,7 +115,15 @@ export const deadline = (o: Offer) =>
     ? Date.parse(o.expiresAt) <= Date.now()
       ? 'Encerrada'
       : 'Até ' + shortDate(o.expiresAt)
-    : 'Prazo a confirmar'
+    : 'Prazo não informado'
+function ArticleLink({ o }: { o: Offer }) {
+  if (o.kind !== 'editorial' || !o.url) return null
+  return (
+    <div className="article-link">
+      <External url={o.url}>Abrir publicação</External>
+    </div>
+  )
+}
 export function Card({ r, compact = false }: { r: Row<'offer'>; compact?: boolean }) {
   const o = r.data,
     img = photo(o.destination)
@@ -114,7 +133,7 @@ export function Card({ r, compact = false }: { r: Row<'offer'>; compact?: boolea
       <Link to={'/oferta/' + r.id}>
         <div className="photo">
           {img ? <img src={'/' + img + '.webp'} loading="lazy" alt="" /> : <TicketPercent size={40} />}
-          <span className="label">{o.review ? 'A confirmar' : kinds[o.kind]}</span>
+          <span className="label">{o.kind === 'editorial' || o.review ? 'Anúncio' : kinds[o.kind]}</span>
         </div>
         <div className="body stack">
           <div className="between">
@@ -129,7 +148,9 @@ export function Card({ r, compact = false }: { r: Row<'offer'>; compact?: boolea
                 {o.destination || 'Aberto'} ·{' '}
               </>
             )}
-            {o.depart ? dateRange(o) : o.source}
+            {o.depart
+              ? dateRange(o)
+              : o.program || (o.kind === 'editorial' ? timestamp(o.observedAt) : o.source)}
           </div>
           <div className="between foot">
             <div>
@@ -147,13 +168,40 @@ export function Card({ r, compact = false }: { r: Row<'offer'>; compact?: boolea
           )}
         </div>
       </Link>
+      <ArticleLink o={o} />
     </article>
   )
 }
+const recentEditorial = (offer: Offer, now: number) =>
+  offer.freshness !== 'stale' &&
+  offer.kind === 'editorial' &&
+  Date.parse(offer.observedAt) > now - 7 * 86_400_000 &&
+  Date.parse(offer.observedAt) <= now &&
+  (!offer.startsAt || Date.parse(offer.startsAt) <= now) &&
+  (!offer.expiresAt || Date.parse(offer.expiresAt) > now)
+
 export function Home() {
   const { rows, profile } = useApp()
   const all = rows('offer').filter((r) => active(r.data) && r.data.freshness !== 'stale')
-  const review = rows('offer').some((r) => r.data.review)
+  const now = Date.now()
+  const articles = rows('offer')
+    .filter(
+      ({ data: o }) =>
+        recentEditorial(o, now) &&
+        !!o.url &&
+        (o.category === 'flight' || o.category === 'redemption') &&
+        (o.points || o.price),
+    )
+    .sort(
+      (a, b) =>
+        Number(profile.airports.includes(b.data.origin ?? '')) -
+          Number(profile.airports.includes(a.data.origin ?? '')) ||
+        Date.parse(b.data.observedAt) - Date.parse(a.data.observedAt),
+    )
+    .slice(0, 3)
+  const upcoming = rows('trip').some(
+    ({ data }) => data.status === 'booked' && (data.to || data.from) >= isoDay(),
+  )
   const trips = rows('trip').filter((r) => r.data.status === 'planned')
   const picks = all
     .filter(
@@ -171,8 +219,14 @@ export function Home() {
   const unique = picks
     .filter((r, i) => picks.findIndex((t) => t.data.destination === r.data.destination) === i)
     .slice(0, 3)
+  const highlights = unique.length ? unique : articles
   return (
     <>
+      {upcoming && (
+        <div className="wrap">
+          <BookedFlights />
+        </div>
+      )}
       <div className="hero">
         <div className="wrap">
           <h1>
@@ -183,25 +237,23 @@ export function Home() {
         </div>
       </div>
       <div className="wrap home">
-        <Section title="Oportunidades para você" link="/promocoes" />
-        {unique.length ? (
+        {!upcoming && <BookedFlights />}
+        <Section
+          title={unique.length ? 'Oportunidades para você' : 'Passagens anunciadas'}
+          link="/promocoes"
+        />
+        {highlights.length ? (
           <div className="cards">
-            {unique.map((r) => (
+            {highlights.map((r) => (
               <Card r={r} key={r.id} compact />
             ))}
           </div>
         ) : (
           <Empty>
-            Sem ofertas com prazo confirmado para sua origem.{' '}
-            {review ? (
-              <Link className="more" to="/promocoes?tab=Revisar">
-                Ver anúncios a confirmar
-              </Link>
-            ) : (
-              <Link className="more" to="/buscar">
-                Buscar passagens
-              </Link>
-            )}
+            Ainda não há anúncios recentes de passagens.{' '}
+            <Link className="more" to="/buscar">
+              Buscar passagens
+            </Link>
           </Empty>
         )}
         <div className="columns">
@@ -274,7 +326,7 @@ export function Board({ miles = false }: { miles?: boolean }) {
   const [q, set] = useSearchParams(),
     [filters, show] = useState(false)
   const get = (k: string) => q.get(k) ?? ''
-  const tab = get('tab') || 'Todas'
+  const tab = get('tab') === 'Revisar' ? 'Anuncios' : get('tab') || 'Todas'
   const now = Date.now()
   function update(o: Record<string, string>) {
     const next = new URLSearchParams(q)
@@ -283,22 +335,15 @@ export function Board({ miles = false }: { miles?: boolean }) {
       else next.delete(k)
     set(next, { replace: true, flushSync: true })
   }
-  const recentEditorial = (offer: Offer) =>
-    offer.review &&
-    offer.kind === 'editorial' &&
-    Date.parse(offer.observedAt) > now - 7 * 86_400_000 &&
-    Date.parse(offer.observedAt) <= now &&
-    (!offer.startsAt || Date.parse(offer.startsAt) <= now) &&
-    (!offer.expiresAt || Date.parse(offer.expiresAt) > now)
   const matches = (a: string | undefined, k: string) => norm(a).includes(norm(get(k)))
   const list = rows('offer').filter(
     ({ data: o, id }) =>
       (!miles || o.category !== 'flight') &&
       (tab === 'Encerradas'
         ? !!o.expiresAt && Date.parse(o.expiresAt) <= now
-        : tab === 'Revisar'
-          ? !!o.review
-          : (active(o, now) || recentEditorial(o)) &&
+        : tab === 'Anuncios'
+          ? !!o.review && (!o.expiresAt || Date.parse(o.expiresAt) > now)
+          : (active(o, now) || recentEditorial(o, now)) &&
             o.freshness !== 'stale' &&
             (!o.depart || o.kind !== 'quote' || o.depart >= isoDay())) &&
       (tab !== 'Salvas' || tracking(id)?.saved) &&
@@ -348,17 +393,23 @@ export function Board({ miles = false }: { miles?: boolean }) {
         </Link>
       </div>
       <div className="tabs">
-        {['Todas', 'Para mim', 'Salvas', 'Encerradas', 'Revisar'].map((t) => (
+        {['Todas', 'Para mim', 'Salvas', 'Encerradas', 'Anuncios'].map((t) => (
           <button
             aria-pressed={t === tab}
             className={t === tab ? 'active' : ''}
             key={t}
             onClick={() => update({ tab: t })}
           >
-            {t === 'Revisar' ? 'A confirmar' : t}
+            {t === 'Anuncios' ? 'Anúncios' : t}
           </button>
         ))}
       </div>
+      {tab === 'Anuncios' && (
+        <p className="hint">
+          A fonte não informou todas as condições. Você não precisa aprovar nada. Abra a publicação para
+          ver as regras e confira a disponibilidade no programa antes de emitir.
+        </p>
+      )}
       <div className="bar">
         <label className="search">
           <Search />
@@ -418,16 +469,22 @@ export function Board({ miles = false }: { miles?: boolean }) {
                     {categories[r.data.category]} · {r.data.source}
                   </small>
                   <h3>{r.data.title}</h3>
-                  {r.data.review && <span className="warn">Condições a confirmar na fonte</span>}
+                  {r.data.origin && r.data.destination && (
+                    <b>
+                      {r.data.origin} → {r.data.destination}
+                    </b>
+                  )}
                   <CampaignBenefit
                     o={r.data}
                     profile={profile}
                     registered={tracking(r.id)?.registered}
                   />
                   <small>
-                    {deadline(r.data)} · {timestamp(r.data.observedAt)}
+                    {deadline(r.data)} · {r.data.kind === 'editorial' ? 'Publicado' : 'Visto'} em{' '}
+                    {timestamp(r.data.observedAt)}
                   </small>
                 </Link>
+                <ArticleLink o={r.data} />
               </article>
             ),
           )}

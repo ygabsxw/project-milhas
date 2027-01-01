@@ -30,6 +30,11 @@ export type Trip = {
   bags: number
   budget?: number
   notes?: string
+  flight?: {
+    airline: string
+    number?: string
+    departureTime?: string
+  }
 }
 export type Tracking = {
   offerId: string

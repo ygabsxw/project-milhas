@@ -1,0 +1,60 @@
+.booked-flights {
+  margin-block: 22px;
+}
+
+.booked-flights-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.booked-flights-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  gap: 14px;
+}
+
+.booked-flight h3 {
+  overflow-wrap: anywhere;
+}
+
+.booked-flight .icon {
+  flex: none;
+}
+
+.booked-flight-route {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  max-width: 395px;
+  color: #356986;
+}
+
+.booked-flight-route b {
+  color: var(--ink);
+  font-size: 23px;
+  line-height: 1.2;
+}
+
+.booked-flight-meta {
+  color: var(--sub);
+}
+
+.booked-flight-actions .more,
+.booked-flights-empty .more {
+  min-height: 44px;
+}
+
+.booked-flights-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.booked-flights-empty > div {
+  flex: 1 1 190px;
+}

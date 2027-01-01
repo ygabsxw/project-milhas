@@ -1,5 +1,48 @@
 import { expect, test } from '@playwright/test'
+import { isoDay } from '../src/domain/model'
 test.use({ viewport: { width: 390, height: 844 } })
+
+test('Registrar voos de duas companhias e conferir na página inicial', async ({ page }) => {
+  await page.goto('/voos')
+  await expect(page.getByText('Nenhum voo reservado por aqui')).toBeVisible()
+  await page.getByRole('button', { name: 'Registrar voo' }).click()
+  await page.getByText('Preencher a partir de um calendário').click()
+  const date = isoDay(18)
+  await page.getByLabel('Arquivo de calendário (.ics)').setInputFiles({
+    name: 'voo.ics',
+    mimeType: 'text/calendar',
+    buffer: Buffer.from(
+      [
+        'BEGIN:VCALENDAR',
+        'BEGIN:VEVENT',
+        `DTSTART;TZID=America/Sao_Paulo:${date.replaceAll('-', '')}T094500`,
+        'SUMMARY:Azul AD 1234 VCP - FLL',
+        'END:VEVENT',
+        'END:VCALENDAR',
+      ].join('\r\n'),
+    ),
+  })
+  await page.getByLabel('Trecho do calendário').selectOption('flight-0')
+  await expect(page.getByLabel('Companhia aérea')).toHaveValue('azul')
+  await expect(page.getByLabel('Destino (IATA)')).toHaveValue('FLL')
+  await page.getByRole('button', { name: 'Salvar voo' }).click()
+  await expect(page.getByRole('link', { name: 'Gerenciar na Azul' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Registrar voo' }).click()
+  await page.getByLabel('Companhia aérea').selectOption('gol')
+  await page.getByLabel('Origem (IATA)').fill('GRU')
+  await page.getByLabel('Destino (IATA)').fill('GIG')
+  await page.getByLabel('Data do voo').fill(isoDay(19))
+  await page.getByRole('button', { name: 'Salvar voo' }).click()
+  await expect(page.getByRole('link', { name: 'Gerenciar na GOL' })).toBeVisible()
+  await page.getByRole('button', { name: 'Editar voo de GRU para GIG' }).click()
+  await page.getByLabel('Número do voo (opcional)').fill('G3 1234')
+  await page.getByRole('button', { name: 'Salvar voo' }).click()
+  await page.goto('/')
+  const flights = page.getByRole('region', { name: 'Meus voos' })
+  await expect(flights.getByText('G31234')).toBeVisible()
+  await expect(flights.getByText('AD1234')).toBeVisible()
+})
 test('Buscar, comparar, salvar, filtrar e recuperar após recarregar', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Buscar', exact: true }).click()

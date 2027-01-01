@@ -28,9 +28,10 @@ export async function activeMember(db: AdminDb, ownerId: string): Promise<boolea
 export async function importItem(
   db: AdminDb, ownerId: string, key: string, item: ImportCandidate, policy: SourcePolicy,
 ): Promise<string> {
-  const offer = parseCandidate(item, policy)
+  const offer = parseCandidate(item, policy, key.startsWith('feed:'))
   if (!offer.url && item.url) offer.review = true
   const { observedAt, source: _source, ...content } = offer
+  // Keep the original identity for articles previously keyed by their RSS GUID.
   const campaignLink = canonicalUrl(item.url, policy.hosts)
   const official = canonicalUrl(policy.officialUrl, policy.hosts)
   const campaignPage = offer.kind !== 'alert' && campaignLink && campaignLink !== official &&

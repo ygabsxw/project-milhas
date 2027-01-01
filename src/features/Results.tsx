@@ -33,6 +33,7 @@ export function Results() {
   const offers = rows('offer')
   const campaigns = offers.map((r) => ({ offer: r.data, registered: tracking(r.id)?.registered }))
   const wallets = rows('wallet').map((r) => r.data)
+  const hasQuotes = demo || offers.some(({ data }) => onRoute(data, s))
   const options = offers
     .filter(
       ({ data: o }) =>
@@ -70,8 +71,8 @@ export function Results() {
       (a.r.data.duration ?? Infinity) - (b.r.data.duration ?? Infinity),
   )
   const query = encodeSearch(s)
-  return (
-    <div className="wrap page stack">
+  const top = (
+    <>
       <div className="between">
         <h1>{explore ? 'Explorar destinos' : 'Buscar passagens'}</h1>
         <Link className="more" to={'/familia/alertas' + query}>
@@ -90,6 +91,31 @@ export function Results() {
         <SearchBox key={query} initial={s} />
       )}
       {!demo && <Online s={s} />}
+    </>
+  )
+  const history = rows('search').length > 0 && (
+    <details className="panel">
+      <summary>Buscas recentes</summary>
+      {rows('search')
+        .slice(0, 6)
+        .map((r) => (
+          <Link className="line" key={r.id} to={'/buscar' + encodeSearch(r.data)}>
+            {r.data.origins.join(', ')} → {city(r.data.destinations[0])} · {dateRange(r.data)} ·{' '}
+            {num(passengers(r.data))} viajante{passengers(r.data) === 1 ? '' : 's'}
+          </Link>
+        ))}
+    </details>
+  )
+  if (!hasQuotes)
+    return (
+      <div className="wrap page stack">
+        {top}
+        {history}
+      </div>
+    )
+  return (
+    <div className="wrap page stack">
+      {top}
       <div className="results">
         <details className="panel filters" open={window.innerWidth > 850}>
           <summary>
@@ -250,35 +276,25 @@ export function Results() {
             </button>
           </div>
           {!explore && tab === 'Comparar' && <Separate s={s} />}
-          <details className="panel" open={tab === 'Milhas' || !options.length}>
-            <summary>Pesquisar nos sites oficiais</summary>
-            <p>
-              Consulte o grupo completo e registre pontos e taxas. Sem consulta automática de milhas.
-            </p>
-            <div className="row">
-              <External url={cashSearchUrl}>Google Voos</External>
-              {awardSearchSources.map((x) => (
-                <External url={x.url} key={x.name}>
-                  {x.name}
-                </External>
-              ))}
-            </div>
-          </details>
-          {rows('search').length > 0 && (
-            <details className="panel">
-              <summary>Buscas recentes</summary>
-              {rows('search')
-                .slice(0, 6)
-                .map((r) => (
-                  <Link className="line" key={r.id} to={'/buscar' + encodeSearch(r.data)}>
-                    {r.data.origins.join(', ')} → {city(r.data.destinations[0])} · {dateRange(r.data)} ·{' '}
-                    {num(passengers(r.data))} viajante{passengers(s) === 1 ? '' : 's'}
-                  </Link>
+          {(demo || explore) && (
+            <details className="panel" open={tab === 'Milhas' || !options.length}>
+              <summary>Pesquisar nos sites oficiais</summary>
+              <p>
+                Consulte o grupo completo e registre pontos e taxas. Sem consulta automática de milhas.
+              </p>
+              <div className="row">
+                <External url={cashSearchUrl}>Google Voos</External>
+                {awardSearchSources.map((x) => (
+                  <External url={x.url} key={x.name}>
+                    {x.name}
+                  </External>
                 ))}
+              </div>
             </details>
           )}
         </div>
       </div>
+      {history}
     </div>
   )
 }

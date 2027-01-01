@@ -34,6 +34,7 @@ import {
   type Trip,
 } from '../domain/model'
 import { encodeSearch } from './SearchBox'
+import { BookedFlightDetails } from './BookedFlights'
 import {
   normalizeFlightNumbers,
   separateBookings,
@@ -129,6 +130,7 @@ function TripForm({ row, close }: { row?: Row<'trip'>; close: () => void }) {
       budget,
       status: field('status') as Trip['status'],
       notes: field('notes') || undefined,
+      flight: trip?.flight,
       members,
       splitApproved: field('splitApproved') === 'on',
     }
@@ -1118,6 +1120,7 @@ function TripPage({ row }: { row: Row<'trip'> }) {
           </span>
           {trip.budget != null && <span>Orçamento de {money(trip.budget)} para o grupo</span>}
         </div>
+        {trip.status === 'booked' && <BookedFlightDetails trip={trip} />}
         {trip.notes && <p className="trip-note">{trip.notes}</p>}
         <small>
           {isOwner

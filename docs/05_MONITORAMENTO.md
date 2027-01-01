@@ -194,3 +194,9 @@ Em **Família → Alertas**, gere um link individual, inicie o bot em uma conver
 ### Verificação local e estado dos conectores
 
 `npm test -- tests/monitor.test.ts tests/monitor-db.test.ts tests/monitor-gmail.test.ts` testa extração sintética, assinatura, contratos Gmail e Telegram, filtragem, horário, versionamento, vigência, idempotência, fila, lembretes, revogação e escopo. O PostgreSQL é exercitado em PGlite, com identidades de teste. O modo demonstração gera avisos locais ao cadastrar uma oferta compatível. A ingestão por Gmail, a coleta de feed e a entrega Telegram dependem de configuração e teste autorizados. O coletor genérico cobre RSS e Atom, com extração conservadora. A validação por fonte e os parsers especializados exigem amostras autorizadas.
+
+### Telegram na Avoa com Neon
+
+Para iniciar o serviço uma vez, o responsável cria o bot no [BotFather](https://core.telegram.org/bots/tutorial) com `/newbot`, guarda as três variáveis acima nos segredos da função Neon e configura [setWebhook](https://core.telegram.org/bots/api#setwebhook) para `https://HOST_DA_FUNCAO_NEON/telegram-webhook`. Verifique a URL em getWebhookInfo. Não inclua o token em prints, conversas, Git ou no frontend.
+
+Cada pessoa acessa **Meu espaço → Alertas**, gera seu link pessoal e toca em **Iniciar** na conversa privada do bot. Depois volta à Avoa, consulta e confirma o vínculo dentro dos dez minutos e marca o Telegram nos alertas desejados. Não é necessário criar grupo. Os anúncios incompletos ficam no mural e não disparam alertas de validade confirmada.

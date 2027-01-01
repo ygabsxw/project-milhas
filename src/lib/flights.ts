@@ -40,7 +40,7 @@ export const awardSearchSources = [
   },
   {
     name: 'Azul Fidelidade',
-    url: 'https://www.voeazul.com.br/',
+    url: 'https://passagens.voeazul.com.br/pt/buscador-de-pontos',
     description: 'Consulte a tarifa em pontos e as taxas.',
   },
   {

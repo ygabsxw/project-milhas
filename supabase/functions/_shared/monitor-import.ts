@@ -43,13 +43,19 @@ export function safeText(value: string, max: number): string {
     .slice(0, max)
 }
 
-export function canonicalUrl(input: unknown, hosts: string[]): string | undefined {
+export function canonicalUrl(input: unknown, hosts: string[], publicArticle = false): string | undefined {
   if (typeof input !== 'string' || input.length > 600) return
   try {
     const url = new URL(input)
     if (url.protocol !== 'https:' || url.username || url.password || url.port || !hosts.includes(url.hostname)) return
     if (/%2f|%5c|%00/i.test(url.pathname)) return
-    if (url.pathname.split('/').some((part) => /^[\w-]{32,}$/i.test(part) && /\d/.test(part))) return
+    for (const part of url.pathname.split('/')) {
+      if (!/^[\w-]{32,}$/.test(part) || !/\d/.test(part)) continue
+      // Only a public RSS article may contain a numeric, hyphenated headline.
+      const words = part.split('-')
+      if (!publicArticle || !words.every(word => /^[a-z0-9]{1,24}$/.test(word)) ||
+        words.filter(word => /^[a-z]{3,}$/.test(word)).length < 3) return
+    }
     url.search = ''
     url.hash = ''
     return url.href
@@ -109,16 +115,37 @@ function announcedPrice(raw: string): Pick<Offer, 'price' | 'currency' | 'unit'>
   return { price, currency: 'BRL', unit: [...units][0] }
 }
 
-export function parseCandidate(input: ImportCandidate, policy: SourcePolicy): Offer {
+function awardAmount(text: string) {
+  const amounts = new Set<number>()
+  for (const match of text.matchAll(/(?<![\d.,])([1-9]\d{0,2}(?:\.\d{3})+|[1-9]\d*)(?:,(\d{1,3}))?\s*(mil\s+)?(?:milhas|pontos)\b(?! por (?:real|dolar))/gi)) {
+    const [, whole, decimal, thousand] = match
+    if (decimal && !thousand) continue
+    const value = Number(whole.replaceAll('.', '')) * (thousand ? 1000 : 1) + Number((decimal ?? '').padEnd(3, '0'))
+    if (Number.isSafeInteger(value) && value > 0) amounts.add(value)
+  }
+  return amounts
+}
+
+export function parseCandidate(input: ImportCandidate, policy: SourcePolicy, publicFeed = false): Offer {
   const title = safeText(input.title, 160)
   const details = safeText(input.evidence ?? '', 320)
   const combined = [title, details].filter(Boolean).join(' ')
   const normalized = plain(combined)
-  const category = policy.category ?? tags.find(([, pattern]) => pattern.test(normalized))?.[0]
+  const tagged = tags.find(([, pattern]) => pattern.test(normalized))?.[0]
+  const precise = awardAmount(plain(details))
+  const amounts = precise.size ? precise : awardAmount(plain(title))
+  const redemption = amounts.size > 0 && (!tagged || tagged === 'flight' || tagged === 'redemption') &&
+    /\b(?:trechos?|passagens?|voos?|voe|viaje|executiva|economica|emita|emissao|resgate|bilhetes?)\b/.test(normalized)
+  const category = policy.category ?? (redemption ? 'redemption' : tagged)
+  const award = category === 'redemption' && amounts.size === 1 ? {
+    points: [...amounts][0],
+    unit: /a partir de/i.test(combined) ? 'from' as const : 'unknown' as const,
+    feesIncluded: /(?:\+|mais)\s*taxas/i.test(combined) ? false : undefined,
+  } : undefined
   const program = policy.program ?? programs.find((name) => normalized.includes(plain(name)))
-  const explicitRoute = combined.match(/\b(?:rota\s*:?\s*|de\s+)([A-Z]{3})\s*(?:→|–|->|\spara\s|\sa\s)\s*([A-Z]{3})\b/)
+  const explicitRoute = combined.match(/\b(?:[Rr]ota\s*:?\s*|de\s+)([A-Z]{3})\s*(?:→|–|->|\spara\s|\sa\s)\s*([A-Z]{3})\b/)
   const expiresAt = dateAfterDeadline(combined, policy.timezone)
-  const url = canonicalUrl(input.url, policy.hosts) ?? canonicalUrl(policy.officialUrl, policy.hosts)
+  const url = canonicalUrl(input.url, policy.hosts, publicFeed && policy.kind === 'editorial') ?? canonicalUrl(policy.officialUrl, policy.hosts)
   return {
     title: title || 'Oportunidade encaminhada para revisão',
     source: policy.name,
@@ -133,6 +160,6 @@ export function parseCandidate(input: ImportCandidate, policy: SourcePolicy): Of
     destination: explicitRoute?.[2],
     program,
     review: !category || !expiresAt || !url || !title,
-    ...announcedPrice(combined),
+    ...(award ?? announcedPrice(combined)),
   }
 }

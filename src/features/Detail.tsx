@@ -9,6 +9,7 @@ import {
   categories,
   cents,
   dateRange,
+  defaultSearch,
   kinds,
   money,
   num,
@@ -28,6 +29,7 @@ import {
   totalBrl,
 } from '../domain/engine'
 import { decodeSearch, encodeSearch } from './SearchBox'
+import { awardSearchSources, pointsCampaignSources } from '../lib/flights'
 import { Price, unit } from './Board'
 
 const freshness = {
@@ -431,7 +433,12 @@ export function Detail() {
       </Empty>
     )
   const o = r.data,
-    flight = o.category === 'flight',
+    editorial = o.kind === 'editorial',
+    flight = o.category === 'flight' || o.category === 'redemption',
+    program = [...awardSearchSources, ...pointsCampaignSources].find((source) =>
+      same(source.name, o.program),
+    ),
+    simulator = !flight && (!editorial || o.bonusBps != null || !!o.tiers?.length),
     open = active(o) && o.freshness !== 'stale'
   const stat = medianDaily(
     [...rows('offer'), ...history].map((x) => x.data),
@@ -447,9 +454,11 @@ export function Detail() {
           <ArrowLeft size={17} /> Voltar
         </button>
         <div className="row">
-          <Link className="more" to={'/oferta/' + id + '/editar'}>
-            {o.review ? 'Revisar e corrigir' : 'Editar'}
-          </Link>
+          {!editorial && (
+            <Link className="more" to={'/oferta/' + id + '/editar'}>
+              Editar
+            </Link>
+          )}
           <Save id={r.id} />
         </div>
       </div>
@@ -460,7 +469,7 @@ export function Detail() {
             {o.freshness !== 'announced' && ' · ' + freshness[o.freshness]}
           </div>
           <h1>{o.title}</h1>
-          {!flight && (
+          {simulator && (
             <button
               className="more jump"
               onClick={() => document.getElementById('simular')?.scrollIntoView()}
@@ -468,7 +477,33 @@ export function Detail() {
               Simular benefício ↓
             </button>
           )}
-          {flight && (
+          {editorial && (
+            <div className="stack">
+              {(o.origin || o.program) && (
+                <b>
+                  {[o.origin && o.destination && o.origin + ' → ' + o.destination, o.program]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </b>
+              )}
+              {(o.points || (o.price != null && (flight || o.category === 'purchase'))) && (
+                <h2>
+                  <Price o={o} />
+                </h2>
+              )}
+              <div className="row">
+                {o.url ? (
+                  <External primary url={o.url}>
+                    Abrir publicação
+                  </External>
+                ) : (
+                  <small>A fonte não forneceu um link direto.</small>
+                )}
+                {program && <External url={program.url}>Consultar {program.name}</External>}
+              </div>
+            </div>
+          )}
+          {flight && !editorial && (
             <div>
               <h2>
                 <Price o={o} />
@@ -484,7 +519,7 @@ export function Detail() {
               </p>
             </div>
           )}
-          {o.origin && (
+          {o.origin && !editorial && (
             <p>
               {o.origin} → {o.destination || 'Destino aberto'} · {dateRange(o)} ·{' '}
               {o.cabin ? cabins[o.cabin] : 'Cabine a confirmar'}
@@ -513,9 +548,9 @@ export function Detail() {
               )}
             </div>
           )}
-          {o.details && <p className="whitespace-pre-line">{o.details}</p>}
+          {o.details && !editorial && <p className="whitespace-pre-line">{o.details}</p>}
           {o.code && <b>Cupom {o.code}</b>}
-          {!flight && (
+          {!flight && !editorial && (
             <div className="stack">
               <b>
                 {o.partner && o.partner + ' → '}
@@ -543,19 +578,23 @@ export function Detail() {
             <CalendarClock />
             <span>
               {o.review
-                ? 'Aguardando revisão'
+                ? o.expiresAt
+                  ? Date.parse(o.expiresAt) <= Date.now()
+                    ? 'Encerrada'
+                    : 'Prazo anunciado até ' + timestamp(o.expiresAt)
+                  : 'Prazo não informado pela fonte'
                 : !open
                   ? 'Fora de vigência ou desatualizada'
                   : o.expiresAt
                     ? 'Válida até ' + timestamp(o.expiresAt)
                     : 'Validade não informada'}
               <small>
-                {o.source} · Visto em {timestamp(o.observedAt)}
+                {o.source} · {editorial ? 'Publicado' : 'Visto'} em {timestamp(o.observedAt)}
               </small>
             </span>
           </div>
           <div className="row">
-            {open && <External url={o.url} />}
+            {!editorial && (open || o.review) && <External url={o.url} />}
             <button className="btn" onClick={() => show(true)}>
               <BookmarkPlus size={17} />
               Adicionar à viagem
@@ -589,19 +628,53 @@ export function Detail() {
               <small>Nenhuma versão anterior.</small>
             )}
           </details>
-          <button
-            className="more"
-            onClick={async () => {
-              if (confirm('Excluir oferta e histórico?')) {
-                await remove(r.id)
-                nav('/promocoes')
-              }
-            }}
-          >
-            Excluir oferta
-          </button>
+          {!editorial && (
+            <button
+              className="more"
+              onClick={async () => {
+                if (confirm('Excluir oferta e histórico?')) {
+                  await remove(r.id)
+                  nav('/promocoes')
+                }
+              }}
+            >
+              Excluir oferta
+            </button>
+          )}
         </section>
-        {flight ? (
+        {editorial && !simulator ? (
+          <aside className="panel stack">
+            <h2>{flight ? 'Como consultar a passagem' : 'Como aproveitar'}</h2>
+            <p>
+              Abra a publicação de {o.source} para ver as{' '}
+              {flight ? 'datas e condições divulgadas' : 'regras de participação'}.
+            </p>
+            {flight ? (
+              <>
+                <p>
+                  O preço anunciado pode mudar. Confira os lugares e o total com taxas para as suas datas{' '}
+                  {o.program ? 'no ' + o.program : 'na companhia'} antes de emitir.
+                </p>
+                <Link
+                  className="more"
+                  to={
+                    o.origin && o.destination
+                      ? '/buscar' +
+                        encodeSearch({ ...defaultSearch([o.origin]), destinations: [o.destination] })
+                      : '/buscar'
+                  }
+                >
+                  Pesquisar passagens
+                </Link>
+              </>
+            ) : (
+              <p>Confira a validade e se é necessário se cadastrar antes de participar.</p>
+            )}
+            {o.review && (
+              <small>Anúncio coletado automaticamente. Nenhuma aprovação sua é necessária.</small>
+            )}
+          </aside>
+        ) : flight ? (
           o.kind === 'quote' ? (
             <Breakdown o={o} />
           ) : (

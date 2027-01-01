@@ -90,6 +90,7 @@ async function mockAccount(
         headers,
         json: [{ user_id: id, family_id: id, role: 'admin', display_name: 'Pessoa teste' }],
       })
+    if (path.endsWith('/offer_versions')) return route.fulfill({ headers, json: [] })
     if (path.endsWith('/records'))
       return route.fulfill({ headers, json: request.method() === 'POST' ? { id } : records })
     return route.fulfill({ headers, json: (await handle(path, request)) ?? { status: true } })
@@ -225,7 +226,9 @@ test('Mural mostra anúncios recentes na primeira aba e oferece links dos progra
   ])
   await page.goto('/promocoes')
   await expect(page.getByRole('heading', { name: 'Transferência bonificada de teste' })).toBeVisible()
-  await expect(page.getByText('Condições a confirmar na fonte')).toBeVisible()
+  await page.getByRole('button', { name: 'Anúncios', exact: true }).click()
+  await expect(page.getByText(/Você não precisa aprovar nada/)).toBeVisible()
+  await page.getByRole('button', { name: 'Todas', exact: true }).click()
   await expect(page.getByText('Anúncio antigo de teste')).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Registrar manualmente' })).toHaveCount(0)
   await page.getByRole('link', { name: 'Milhas', exact: true }).click()
@@ -235,4 +238,51 @@ test('Mural mostra anúncios recentes na primeira aba e oferece links dos progra
     'https://www.livelo.com.br/ofertas',
   )
   await expect(page.getByRole('link', { name: 'Esfera', exact: true })).toBeVisible()
+})
+
+test('Resgate editorial tem link direto mesmo sem prazo e sem simulador de compra', async ({
+  page,
+}, info) => {
+  const url = 'https://exemplo.org/trecho-em-milhas/'
+  const now = new Date().toISOString()
+  await mockAccount(page, () => undefined, [
+    {
+      id: '1',
+      owner_id: id,
+      updated_at: now,
+      trip_id: null,
+      kind: 'offer',
+      data: {
+        title: 'Trecho para Orlando a partir de 35 mil milhas',
+        category: 'redemption',
+        program: 'LATAM Pass',
+        kind: 'editorial',
+        review: true,
+        freshness: 'announced',
+        source: 'Fonte teste',
+        origin: 'GRU',
+        destination: 'MCO',
+        points: 35480,
+        unit: 'from',
+        feesIncluded: false,
+        observedAt: now,
+        url,
+      },
+    },
+  ])
+  await page.goto('/promocoes')
+  const article = page.getByRole('link', { name: 'Abrir publicação' })
+  await expect(article).toHaveAttribute('href', url)
+  await page.getByRole('heading', { name: /Trecho para Orlando/ }).click()
+  await expect(page.getByText('A partir de 35.480 milhas + taxas')).toBeVisible()
+  await expect(article).toHaveAttribute('href', url)
+  await expect(page.getByRole('link', { name: 'Consultar LATAM Pass' })).toBeVisible()
+  await expect(page.getByText(/Simular custo do milheiro|Revisar e corrigir/)).toHaveCount(0)
+  await page.screenshot({ path: info.outputPath('detalhe-desktop.png') })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.screenshot({ path: info.outputPath('detalhe-iphone.png') })
+  await page.getByRole('link', { name: 'Pesquisar passagens' }).click()
+  await expect(page.getByRole('heading', { name: 'Anúncios recentes para a rota' })).toBeVisible()
+  await expect(page.getByText('A partir de 35.480 milhas + taxas')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Consultar voos' })).toBeEnabled()
 })

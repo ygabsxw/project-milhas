@@ -30,10 +30,12 @@ const modeText = { immediate: 'Imediato', digest: 'Resumo diário', off: 'Pausad
 
 function RuleEditor({
   initial,
+  linked,
   id,
   close,
 }: {
   initial: Partial<AlertRule>
+  linked: boolean
   id?: string
   close: () => void
 }) {
@@ -205,10 +207,21 @@ function RuleEditor({
           </div>
         </details>
         <label>
-          <input name="telegram" type="checkbox" defaultChecked={initial.telegram} disabled={demo} />{' '}
+          <input
+            name="telegram"
+            type="checkbox"
+            defaultChecked={initial.telegram}
+            disabled={!linked && !initial.telegram}
+          />{' '}
           Receber também no Telegram
         </label>
-        {!demo && (
+        {!linked && (
+          <small>
+            A central da Avoa recebe os alertas. Para receber no Telegram, vincule a conversa privada na
+            tela de Alertas.
+          </small>
+        )}
+        {(linked || initial.telegram) && (
           <details open={initial.quietFrom !== undefined ? true : undefined}>
             <summary>Horário de silêncio no Telegram</summary>
             <div className="form">
@@ -240,8 +253,14 @@ function RuleEditor({
   )
 }
 
-function TelegramControl() {
-  const [status, setStatus] = useState<MonitoringStatus['telegram']>()
+function TelegramControl({
+  status,
+  setStatus,
+}: {
+  status?: MonitoringStatus['telegram']
+  setStatus: (value: MonitoringStatus['telegram']) => void
+}) {
+  const { session } = useApp()
   const [url, setUrl] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -289,7 +308,7 @@ function TelegramControl() {
           <small>
             {demo
               ? 'Envio desativado na demonstração.'
-              : 'Canal adicional para as regras que você selecionar.'}
+              : 'Opcional. Os avisos chegam em conversa privada, sem criar grupo.'}
           </small>
         </div>
       </div>
@@ -300,7 +319,36 @@ function TelegramControl() {
           Consultar novamente
         </button>
       )}
-      {status && !status.configured && <small>O bot precisa ser configurado pelo administrador.</small>}
+      {status && !status.configured && (
+        <>
+          <p>O Telegram ainda está desligado. Seus alertas continuam na central de avisos.</p>
+          {session.role === 'admin' && (
+            <details>
+              <summary>Como ativar o bot da Avoa</summary>
+              <p>
+                Abra o{' '}
+                <a className="more" target="_blank" rel="noreferrer" href="https://t.me/BotFather">
+                  @BotFather
+                </a>{' '}
+                e envie <b>/newbot</b> uma vez. Escolha o nome e o usuário do bot.
+              </p>
+              <p>
+                Configure o token, o usuário e o webhook no servidor da Avoa. Guarde o token em segredo.
+                Depois, cada pessoa pode vincular sua própria conversa aqui.
+              </p>
+            </details>
+          )}
+        </>
+      )}
+      {status?.configured && !status.linked && (
+        <p>
+          Gere o link, abra o Telegram e toque em Iniciar. Volte aqui, consulte e confirme o vínculo.
+          Depois marque “Receber também no Telegram” no alerta desejado.
+        </p>
+      )}
+      {status?.linked && (
+        <small>Marque “Receber também no Telegram” em cada alerta que deseja receber por lá.</small>
+      )}
       {status?.linked && (
         <div className="between">
           <span className="ok">Conta vinculada</span>
@@ -394,6 +442,7 @@ function ruleDetails(rule: AlertRule, tripName?: string) {
 
 export function Alerts() {
   const { flash, rows, profile, remove, save } = useApp()
+  const [telegram, setTelegram] = useState<MonitoringStatus['telegram']>()
   const [params, setParams] = useSearchParams()
   const route = params.toString()
   const [editor, setEditor] = useState<{ initial: Partial<AlertRule>; id?: string }>()
@@ -513,10 +562,16 @@ export function Alerts() {
             </Empty>
           )}
         </div>
-        <TelegramControl />
+        <TelegramControl status={telegram} setStatus={setTelegram} />
       </div>
       {dialog && (
-        <RuleEditor key={dialog.id ?? route} initial={dialog.initial} id={dialog.id} close={close} />
+        <RuleEditor
+          linked={!!telegram?.configured && telegram.linked}
+          key={dialog.id ?? route}
+          initial={dialog.initial}
+          id={dialog.id}
+          close={close}
+        />
       )}
       {deleteId && (
         <Modal title="Excluir alerta?" close={() => setDeleteId('')}>
